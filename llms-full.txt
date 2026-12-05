@@ -1,8 +1,8 @@
-# nowcast — full API reference
+# nowcast: full API reference
 
 > Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.
 
-- Version: 0.1.0
+- Version: 0.1.1
 - Install: `install.packages("nowcast")`
 - CRAN: https://CRAN.R-project.org/package=nowcast
 - GitHub: https://github.com/charlescoverdale/nowcast
@@ -27,9 +27,9 @@ nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 
 **Arguments**
 
-- `data` — A data frame with columns `date` (Date) and `value` (numeric).
-- `to` — Character. Target frequency: `"quarterly"` or `"annual"`.
-- `fun` — Function used for aggregation (default mean).
+- `data`: A data frame with columns `date` (Date) and `value` (numeric).
+- `to`: Character. Target frequency: `"quarterly"` or `"annual"`.
+- `fun`: Function used for aggregation (default mean).
 
 **Returns**
 
@@ -62,10 +62,10 @@ nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
 
 **Arguments**
 
-- `target` — A data frame with columns `date` (Date) and `value` (numeric) containing the quarterly target variable (e.g. GDP growth).
-- `...` — One or more data frames, each with columns `date` and `value`. Names are used as column names in the output; if unnamed, generic names are assigned.
-- `freq_ratio` — Integer. The number of high-frequency observations per low-frequency period (default 3 for monthly-to-quarterly).
-- `agg_fun` — Function used to aggregate indicators to the target frequency (default mean).
+- `target`: A data frame with columns `date` (Date) and `value` (numeric) containing the quarterly target variable (e.g. GDP growth).
+- `...`: One or more data frames, each with columns `date` and `value`. Names are used as column names in the output; if unnamed, generic names are assigned.
+- `freq_ratio`: Integer. The number of high-frequency observations per low-frequency period (default 3 for monthly-to-quarterly).
+- `agg_fun`: Function used to aggregate indicators to the target frequency (default mean).
 
 **Returns**
 
@@ -135,14 +135,14 @@ nc_backtest(
 
 **Arguments**
 
-- `formula` — A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
-- `data` — A data frame (or `nc_dataset`) with a `date` column.
-- `method` — Character. Currently only `"bridge"` is supported.
-- `ar_order` — Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation.
-- `start` — Integer. Minimum number of observations before the first backtest evaluation (default 10).
-- `window` — Character. `"expanding"` (default) or `"rolling"`.
-- `window_size` — Integer. Number of observations in the rolling window (ignored if `window = "expanding"`).
-- `alpha` — Numeric. Significance level for prediction intervals (default 0.05).
+- `formula`: A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
+- `data`: A data frame (or `nc_dataset`) with a `date` column.
+- `method`: Character. Currently only `"bridge"` is supported.
+- `ar_order`: Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation.
+- `start`: Integer. Minimum number of observations before the first backtest evaluation (default 10).
+- `window`: Character. `"expanding"` (default) or `"rolling"`.
+- `window_size`: Integer. Number of observations in the rolling window (ignored if `window = "expanding"`).
+- `alpha`: Numeric. Significance level for prediction intervals (default 0.05).
 
 **Returns**
 
@@ -178,11 +178,11 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 
 **Arguments**
 
-- `formula` — A formula with the target variable on the left-hand side and indicator variables on the right (e.g. `target ~ ind1 + ind2`).
-- `data` — A data frame (or `nc_dataset`) containing the variables in `formula` plus a `date` column.
-- `newdata` — A one-row data frame with indicator values for the nowcast period. If `NULL`, the last complete row of `data` is used.
-- `ar_order` — Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation with no AR terms.
-- `alpha` — Numeric. Significance level for prediction intervals (default 0.05).
+- `formula`: A formula with the target variable on the left-hand side and indicator variables on the right (e.g. `target ~ ind1 + ind2`).
+- `data`: A data frame (or `nc_dataset`) containing the variables in `formula` plus a `date` column.
+- `newdata`: A one-row data frame with indicator values for the nowcast period. If `NULL`, the last complete row of `data` is used.
+- `ar_order`: Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation with no AR terms.
+- `alpha`: Numeric. Significance level for prediction intervals (default 0.05).
 
 **Returns**
 
@@ -218,9 +218,9 @@ nc_compute(data, method = "bridge", ...)
 
 **Arguments**
 
-- `data` — A data frame or `nc_dataset`.
-- `method` — Character. Name of the method: `"bridge"`.
-- `...` — Additional arguments passed to the underlying function.
+- `data`: A data frame or `nc_dataset`.
+- `method`: Character. Name of the method: `"bridge"`.
+- `...`: Additional arguments passed to the underlying function.
 
 **Returns**
 
@@ -260,11 +260,11 @@ nc_dm_test(
 
 **Arguments**
 
-- `e1` — Numeric vector. Forecast errors from model 1.
-- `e2` — Numeric vector. Forecast errors from model 2 (same length).
-- `alternative` — Character. `"two.sided"`, `"less"` (model 1 better), or `"greater"` (model 2 better).
-- `h` — Integer. Forecast horizon (default 1). Used for the Newey-West bandwidth and HLN correction.
-- `loss` — Character. Loss function: `"squared"` or `"absolute"`.
+- `e1`: Numeric vector. Forecast errors from model 1.
+- `e2`: Numeric vector. Forecast errors from model 2 (same length).
+- `alternative`: Character. `"two.sided"`, `"less"` (model 1 better), or `"greater"` (model 2 better).
+- `h`: Integer. Forecast horizon (default 1). Used for the Newey-West bandwidth and HLN correction.
+- `loss`: Character. Loss function: `"squared"` or `"absolute"`.
 
 **Returns**
 
@@ -295,8 +295,8 @@ nc_evaluate(forecast, actual)
 
 **Arguments**
 
-- `forecast` — Numeric vector of nowcast/forecast values.
-- `actual` — Numeric vector of realised values (same length as `forecast`).
+- `forecast`: Numeric vector of nowcast/forecast values.
+- `actual`: Numeric vector of realised values (same length as `forecast`).
 
 **Returns**
 
@@ -324,7 +324,7 @@ nc_ragged_edge(data)
 
 **Arguments**
 
-- `data` — An `nc_dataset` object, or a data frame with a `date` column.
+- `data`: An `nc_dataset` object, or a data frame with a `date` column.
 
 **Returns**
 
@@ -361,8 +361,8 @@ nc_transform(data, method = c("diff", "log_diff", "standardize"))
 
 **Arguments**
 
-- `data` — A data frame with columns `date` and `value`, or a numeric vector.
-- `method` — Character. One of `"diff"` (first difference), `"log_diff"` (log first difference, i.e. percentage growth rate), or `"standardize"` (zero mean, unit variance).
+- `data`: A data frame with columns `date` and `value`, or a numeric vector.
+- `method`: Character. One of `"diff"` (first difference), `"log_diff"` (log first difference, i.e. percentage growth rate), or `"standardize"` (zero mean, unit variance).
 
 **Returns**
 
