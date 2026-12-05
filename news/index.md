@@ -1,6 +1,6 @@
 # Changelog
 
-## nowcast (development version)
+## nowcast 0.1.1
 
 - The nowcast print method showed the interval level as a quoted string
   (`"95%" CI`); it prints as `95% CI` again.
