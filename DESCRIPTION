@@ -2,7 +2,8 @@ Package: nowcast
 Title: Economic Nowcasting with Bridge Equations and Real-Time Evaluation
 Version: 0.1.1
 Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
-    role = c("aut", "cre", "cph"))
+    role = c("aut", "cre", "cph"),
+    comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Provides bridge equations with optional autoregressive terms for
     nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from
     higher-frequency indicators (e.g. monthly retail sales). Handles the
