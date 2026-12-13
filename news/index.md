@@ -2,6 +2,8 @@
 
 ## nowcast 0.1.1
 
+CRAN release: 2026-12-12
+
 - The nowcast print method showed the interval level as a quoted string
   (`"95%" CI`); it prints as `95% CI` again.
 
