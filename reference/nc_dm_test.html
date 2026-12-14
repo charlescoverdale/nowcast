@@ -3,13 +3,11 @@
 Implements the modified test of Harvey, Leybourne, and Newbold (1997),
 which applies a finite-sample correction to the original Diebold and
 Mariano (1995) statistic and uses the t distribution rather than the
-normal. The Bartlett (triangular) kernel is used for HAC variance
-estimation, which guarantees a non-negative variance estimate."><meta property="og:description" content="Tests whether two sets of forecast errors have equal predictive accuracy.
+normal."><meta property="og:description" content="Tests whether two sets of forecast errors have equal predictive accuracy.
 Implements the modified test of Harvey, Leybourne, and Newbold (1997),
 which applies a finite-sample correction to the original Diebold and
 Mariano (1995) statistic and uses the t distribution rather than the
-normal. The Bartlett (triangular) kernel is used for HAC variance
-estimation, which guarantees a non-negative variance estimate."></head><body>
+normal."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +15,7 @@ estimation, which guarantees a non-negative variance estimate."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">nowcast</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,8 +46,7 @@ estimation, which guarantees a non-negative variance estimate."></head><body>
 Implements the modified test of Harvey, Leybourne, and Newbold (1997),
 which applies a finite-sample correction to the original Diebold and
 Mariano (1995) statistic and uses the <em>t</em> distribution rather than the
-normal. The Bartlett (triangular) kernel is used for HAC variance
-estimation, which guarantees a non-negative variance estimate.</p>
+normal.</p>
     </div>
 
     <div class="section level2">
@@ -59,7 +56,8 @@ estimation, which guarantees a non-negative variance estimate.</p>
 <span>  <span class="va">e2</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two.sided"</span>, <span class="st">"less"</span>, <span class="st">"greater"</span><span class="op">)</span>,</span>
 <span>  h <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"squared"</span>, <span class="st">"absolute"</span><span class="op">)</span></span>
+<span>  loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"squared"</span>, <span class="st">"absolute"</span><span class="op">)</span>,</span>
+<span>  varestimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"acf"</span>, <span class="st">"bartlett"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -81,24 +79,48 @@ or <code>"greater"</code> (model 2 better).</p></dd>
 
 
 <dt id="arg-h">h<a class="anchor" aria-label="anchor" href="#arg-h"></a></dt>
-<dd><p>Integer. Forecast horizon (default 1). Used for the
-Newey-West bandwidth and HLN correction.</p></dd>
+<dd><p>Integer. Forecast horizon (default 1). Sets the number of
+autocovariances in the variance estimate and the HLN correction.</p></dd>
 
 
 <dt id="arg-loss">loss<a class="anchor" aria-label="anchor" href="#arg-loss"></a></dt>
 <dd><p>Character. Loss function: <code>"squared"</code> or <code>"absolute"</code>.</p></dd>
 
+
+<dt id="arg-varestimator">varestimator<a class="anchor" aria-label="anchor" href="#arg-varestimator"></a></dt>
+<dd><p>Character. Long-run variance estimator: <code>"acf"</code>
+(default, equal weights, as in Diebold and Mariano 1995) or
+<code>"bartlett"</code> (Bartlett weights <code>1 - k/h</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with components <code>statistic</code>, <code>p_value</code>, <code>alternative</code>,
-<code>method</code>, and <code>n</code>.</p>
+<code>method</code>, <code>varestimator</code> (the estimator actually used), and <code>n</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The long-run variance of the loss differential sums its first
+<code>h - 1</code> autocovariances with equal weight (<code>varestimator = "acf"</code>),
+as in Diebold and Mariano (1995). The HLN correction is derived for
+this estimator, and the result matches <code><a href="https://pkg.robjhyndman.com/forecast/reference/dm.test.html" class="external-link">forecast::dm.test()</a></code>. The
+equal-weight sum can be negative in small samples. When it is, the
+function warns and falls back to Bartlett weights, which cannot be
+negative. (<code><a href="https://pkg.robjhyndman.com/forecast/reference/dm.test.html" class="external-link">forecast::dm.test()</a></code> falls back to <code>h = 1</code> instead.) Set
+<code>varestimator = "bartlett"</code> to use Bartlett weights throughout.</p>
+<p>The test assumes the two forecasts come from non-nested models. For
+nested models, such as a bridge equation against an autoregressive
+benchmark it contains, the statistic is not asymptotically normal
+under the null and the test is undersized; see Clark and West (2007).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
 <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253–263.
 <a href="https://doi.org/10.1080/07350015.1995.10524599" class="external-link">doi:10.1080/07350015.1995.10524599</a></p>
+<p>Clark, T.E. and West, K.D. (2007). Approximately normal tests for
+equal predictive accuracy in nested models. <em>Journal of
+Econometrics</em>, 138(1), 291–311. <a href="https://doi.org/10.1016/j.jeconom.2006.05.023" class="external-link">doi:10.1016/j.jeconom.2006.05.023</a></p>
 <p>Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality
 of prediction mean squared errors. <em>International Journal of Forecasting</em>,
 13(2), 281–291. <a href="https://doi.org/10.1016/S0169-2070%2896%2900719-4" class="external-link">doi:10.1016/S0169-2070(96)00719-4</a></p>
@@ -122,6 +144,9 @@ of prediction mean squared errors. <em>International Journal of Forecasting</em>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $method</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Diebold-Mariano (HLN)"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $varestimator</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "acf"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 50</span>

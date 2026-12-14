@@ -4,8 +4,7 @@ Tests whether two sets of forecast errors have equal predictive
 accuracy. Implements the modified test of Harvey, Leybourne, and Newbold
 (1997), which applies a finite-sample correction to the original Diebold
 and Mariano (1995) statistic and uses the *t* distribution rather than
-the normal. The Bartlett (triangular) kernel is used for HAC variance
-estimation, which guarantees a non-negative variance estimate.
+the normal.
 
 ## Usage
 
@@ -15,7 +14,8 @@ nc_dm_test(
   e2,
   alternative = c("two.sided", "less", "greater"),
   h = 1L,
-  loss = c("squared", "absolute")
+  loss = c("squared", "absolute"),
+  varestimator = c("acf", "bartlett")
 )
 ```
 
@@ -36,23 +36,53 @@ nc_dm_test(
 
 - h:
 
-  Integer. Forecast horizon (default 1). Used for the Newey-West
-  bandwidth and HLN correction.
+  Integer. Forecast horizon (default 1). Sets the number of
+  autocovariances in the variance estimate and the HLN correction.
 
 - loss:
 
   Character. Loss function: `"squared"` or `"absolute"`.
 
+- varestimator:
+
+  Character. Long-run variance estimator: `"acf"` (default, equal
+  weights, as in Diebold and Mariano 1995) or `"bartlett"` (Bartlett
+  weights `1 - k/h`).
+
 ## Value
 
 A list with components `statistic`, `p_value`, `alternative`, `method`,
-and `n`.
+`varestimator` (the estimator actually used), and `n`.
+
+## Details
+
+The long-run variance of the loss differential sums its first `h - 1`
+autocovariances with equal weight (`varestimator = "acf"`), as in
+Diebold and Mariano (1995). The HLN correction is derived for this
+estimator, and the result matches
+[`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html).
+The equal-weight sum can be negative in small samples. When it is, the
+function warns and falls back to Bartlett weights, which cannot be
+negative.
+([`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
+falls back to `h = 1` instead.) Set `varestimator = "bartlett"` to use
+Bartlett weights throughout.
+
+The test assumes the two forecasts come from non-nested models. For
+nested models, such as a bridge equation against an autoregressive
+benchmark it contains, the statistic is not asymptotically normal under
+the null and the test is undersized; see Clark and West (2007).
 
 ## References
 
 Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
 *Journal of Business & Economic Statistics*, 13(3), 253–263.
 [doi:10.1080/07350015.1995.10524599](https://doi.org/10.1080/07350015.1995.10524599)
+
+Clark, T.E. and West, K.D. (2007). Approximately normal tests for equal
+predictive accuracy in nested models. *Journal of Econometrics*, 138(1),
+291–311.
+[doi:10.1016/j.jeconom.2006.05.023](https://doi.org/10.1016/j.jeconom.2006.05.023)
 
 Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality
 of prediction mean squared errors. *International Journal of
@@ -78,6 +108,9 @@ nc_dm_test(e1, e2)
 #> 
 #> $method
 #> [1] "Diebold-Mariano (HLN)"
+#> 
+#> $varestimator
+#> [1] "acf"
 #> 
 #> $n
 #> [1] 50

@@ -252,7 +252,9 @@ evaluation requires vintage data (e.g. from FRED’s ALFRED database).
   just residual standard deviation with normal quantiles.
 - **HLN-corrected DM test.** The original Diebold-Mariano test
   over-rejects in small samples. The HLN correction is now standard
-  (used by `forecast::dm.test` in R and `statsmodels` in Python).
+  (used by
+  [`forecast::dm.test`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
+  in R and `statsmodels` in Python).
 - **No heavy dependencies.** Depends only on `cli` and `stats`. No
   tidyverse, no Rcpp, no external system libraries.
 - **Pure computation.** Does not download data. Pair with

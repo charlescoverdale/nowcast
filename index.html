@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">nowcast</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -353,7 +353,7 @@
 <li>
 <strong>Prediction intervals.</strong> Uses the full prediction standard error (estimation uncertainty + residual variance) and <em>t</em> quantiles, not just residual standard deviation with normal quantiles.</li>
 <li>
-<strong>HLN-corrected DM test.</strong> The original Diebold-Mariano test over-rejects in small samples. The HLN correction is now standard (used by <code>forecast::dm.test</code> in R and <code>statsmodels</code> in Python).</li>
+<strong>HLN-corrected DM test.</strong> The original Diebold-Mariano test over-rejects in small samples. The HLN correction is now standard (used by <code><a href="https://pkg.robjhyndman.com/forecast/reference/dm.test.html" class="external-link">forecast::dm.test</a></code> in R and <code>statsmodels</code> in Python).</li>
 <li>
 <strong>No heavy dependencies.</strong> Depends only on <code>cli</code> and <code>stats</code>. No tidyverse, no Rcpp, no external system libraries.</li>
 <li>
