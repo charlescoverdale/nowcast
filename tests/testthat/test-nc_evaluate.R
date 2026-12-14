@@ -165,3 +165,61 @@ test_that("nc_dm_test HLN factor equals 1 when h = 1", {
   result <- nc_dm_test(e1, e2, h = 1)
   expect_true(is.numeric(result$statistic))
 })
+
+# The HLN correction assumes the equal-weight long-run variance of
+# Diebold and Mariano (1995). Before 0.1.1.9000 nc_dm_test() used
+# Bartlett weights with it and disagreed with forecast::dm.test() at
+# h > 1.
+dm_errors <- function() {
+  set.seed(1)
+  n <- 60
+  a <- cumsum(rnorm(n))
+  f1 <- a + stats::arima.sim(list(ma = c(0.8, 0.5)), n)
+  f2 <- a + stats::arima.sim(list(ma = c(0.8, 0.5)), n, sd = 1.3)
+  list(e1 = as.numeric(a - f1), e2 = as.numeric(a - f2))
+}
+
+test_that("nc_dm_test matches forecast::dm.test at h = 1 and h > 1", {
+  skip_if_not_installed("forecast")
+  e <- dm_errors()
+  for (h in 1:4) {
+    for (alt in c("two.sided", "less", "greater")) {
+      ours <- nc_dm_test(e$e1, e$e2, h = h, alternative = alt)
+      ref <- forecast::dm.test(e$e1, e$e2, h = h, power = 2,
+                               alternative = alt)
+      expect_equal(ours$statistic, unname(ref$statistic), tolerance = 1e-10)
+      expect_equal(ours$p_value, unname(ref$p.value), tolerance = 1e-10)
+    }
+    ours_abs <- nc_dm_test(e$e1, e$e2, h = h, loss = "absolute")
+    ref_abs <- forecast::dm.test(e$e1, e$e2, h = h, power = 1)
+    expect_equal(ours_abs$statistic, unname(ref_abs$statistic),
+                 tolerance = 1e-10)
+    ours_b <- nc_dm_test(e$e1, e$e2, h = h, varestimator = "bartlett")
+    ref_b <- forecast::dm.test(e$e1, e$e2, h = h, power = 2,
+                               varestimator = "bartlett")
+    expect_equal(ours_b$statistic, unname(ref_b$statistic), tolerance = 1e-10)
+  }
+})
+
+test_that("nc_dm_test pins the h = 3 statistic independently of forecast", {
+  e <- dm_errors()
+  d <- e$e1^2 - e$e2^2
+  n <- length(d)
+  g <- vapply(0:2, function(k) {
+    sum((d[(k + 1):n] - mean(d)) * (d[1:(n - k)] - mean(d))) / n
+  }, numeric(1))
+  v <- (g[1] + 2 * g[2] + 2 * g[3]) / n
+  hln <- sqrt((n + 1 - 2 * 3 + 3 * 2 / n) / n)
+  expect_equal(nc_dm_test(e$e1, e$e2, h = 3)$statistic,
+               mean(d) / sqrt(v) * hln, tolerance = 1e-12)
+})
+
+test_that("nc_dm_test falls back to Bartlett when the equal-weight variance is negative", {
+  # Strongly negatively autocorrelated loss differential
+  d_sign <- rep(c(1, -1), 20)
+  e1 <- sqrt(2 + d_sign + 0.01 * seq_along(d_sign))
+  e2 <- rep(sqrt(2), 40)
+  expect_warning(res <- nc_dm_test(e1, e2, h = 2), "Bartlett")
+  expect_equal(res$varestimator, "bartlett")
+  expect_true(is.finite(res$statistic))
+})

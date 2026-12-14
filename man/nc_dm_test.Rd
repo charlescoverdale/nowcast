@@ -9,7 +9,8 @@ nc_dm_test(
   e2,
   alternative = c("two.sided", "less", "greater"),
   h = 1L,
-  loss = c("squared", "absolute")
+  loss = c("squared", "absolute"),
+  varestimator = c("acf", "bartlett")
 )
 }
 \arguments{
@@ -20,22 +21,40 @@ nc_dm_test(
 \item{alternative}{Character. \code{"two.sided"}, \code{"less"} (model 1 better),
 or \code{"greater"} (model 2 better).}
 
-\item{h}{Integer. Forecast horizon (default 1). Used for the
-Newey-West bandwidth and HLN correction.}
+\item{h}{Integer. Forecast horizon (default 1). Sets the number of
+autocovariances in the variance estimate and the HLN correction.}
 
 \item{loss}{Character. Loss function: \code{"squared"} or \code{"absolute"}.}
+
+\item{varestimator}{Character. Long-run variance estimator: \code{"acf"}
+(default, equal weights, as in Diebold and Mariano 1995) or
+\code{"bartlett"} (Bartlett weights \code{1 - k/h}).}
 }
 \value{
 A list with components \code{statistic}, \code{p_value}, \code{alternative},
-\code{method}, and \code{n}.
+\code{method}, \code{varestimator} (the estimator actually used), and \code{n}.
 }
 \description{
 Tests whether two sets of forecast errors have equal predictive accuracy.
 Implements the modified test of Harvey, Leybourne, and Newbold (1997),
 which applies a finite-sample correction to the original Diebold and
 Mariano (1995) statistic and uses the \emph{t} distribution rather than the
-normal. The Bartlett (triangular) kernel is used for HAC variance
-estimation, which guarantees a non-negative variance estimate.
+normal.
+}
+\details{
+The long-run variance of the loss differential sums its first
+\code{h - 1} autocovariances with equal weight (\code{varestimator = "acf"}),
+as in Diebold and Mariano (1995). The HLN correction is derived for
+this estimator, and the result matches \code{forecast::dm.test()}. The
+equal-weight sum can be negative in small samples. When it is, the
+function warns and falls back to Bartlett weights, which cannot be
+negative. (\code{forecast::dm.test()} falls back to \code{h = 1} instead.) Set
+\code{varestimator = "bartlett"} to use Bartlett weights throughout.
+
+The test assumes the two forecasts come from non-nested models. For
+nested models, such as a bridge equation against an autoregressive
+benchmark it contains, the statistic is not asymptotically normal
+under the null and the test is undersized; see Clark and West (2007).
 }
 \examples{
 \donttest{
@@ -49,6 +68,10 @@ nc_dm_test(e1, e2)
 Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
 \emph{Journal of Business & Economic Statistics}, 13(3), 253--263.
 \doi{10.1080/07350015.1995.10524599}
+
+Clark, T.E. and West, K.D. (2007). Approximately normal tests for
+equal predictive accuracy in nested models. \emph{Journal of
+Econometrics}, 138(1), 291--311. \doi{10.1016/j.jeconom.2006.05.023}
 
 Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality
 of prediction mean squared errors. \emph{International Journal of Forecasting},

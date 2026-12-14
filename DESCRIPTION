@@ -1,6 +1,6 @@
 Package: nowcast
 Title: Economic Nowcasting with Bridge Equations and Real-Time Evaluation
-Version: 0.1.1
+Version: 0.1.1.9000
 Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0009-0005-0405-6153"))
@@ -27,6 +27,7 @@ Imports:
     graphics,
     stats
 Suggests:
+    forecast,
     spelling,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

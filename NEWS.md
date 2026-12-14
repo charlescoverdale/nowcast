@@ -1,3 +1,20 @@
+# nowcast (development version)
+
+* `nc_dm_test()` now uses the equal-weight long-run variance of
+  Diebold and Mariano (1995), the estimator the Harvey, Leybourne and
+  Newbold (1997) correction is derived for. It previously used Bartlett
+  weights with the HLN correction, so for `h > 1` it disagreed with
+  `forecast::dm.test()` (for example -2.37 against -2.17 at `h = 3`).
+  It now matches `forecast::dm.test()` to numerical precision.
+  Results at `h = 1` are unchanged. A new `varestimator` argument
+  selects `"bartlett"` weights. If the equal-weight variance is
+  negative, the function warns and falls back to Bartlett weights
+  (`forecast::dm.test()` falls back to `h = 1`). The result gains a
+  `varestimator` element.
+* `nc_dm_test()` documentation notes that the test assumes non-nested
+  models (Clark and West 2007).
+* `forecast` added to Suggests for the cross-check tests.
+
 # nowcast 0.1.1
 
 * The nowcast print method showed the interval level as a quoted string

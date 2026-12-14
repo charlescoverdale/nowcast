@@ -40,24 +40,44 @@ nc_evaluate <- function(forecast, actual) {
 #' Implements the modified test of Harvey, Leybourne, and Newbold (1997),
 #' which applies a finite-sample correction to the original Diebold and
 #' Mariano (1995) statistic and uses the *t* distribution rather than the
-#' normal. The Bartlett (triangular) kernel is used for HAC variance
-#' estimation, which guarantees a non-negative variance estimate.
+#' normal.
+#'
+#' The long-run variance of the loss differential sums its first
+#' `h - 1` autocovariances with equal weight (`varestimator = "acf"`),
+#' as in Diebold and Mariano (1995). The HLN correction is derived for
+#' this estimator, and the result matches `forecast::dm.test()`. The
+#' equal-weight sum can be negative in small samples. When it is, the
+#' function warns and falls back to Bartlett weights, which cannot be
+#' negative. (`forecast::dm.test()` falls back to `h = 1` instead.) Set
+#' `varestimator = "bartlett"` to use Bartlett weights throughout.
+#'
+#' The test assumes the two forecasts come from non-nested models. For
+#' nested models, such as a bridge equation against an autoregressive
+#' benchmark it contains, the statistic is not asymptotically normal
+#' under the null and the test is undersized; see Clark and West (2007).
 #'
 #' @param e1 Numeric vector. Forecast errors from model 1.
 #' @param e2 Numeric vector. Forecast errors from model 2 (same length).
 #' @param alternative Character. `"two.sided"`, `"less"` (model 1 better),
 #'   or `"greater"` (model 2 better).
-#' @param h Integer. Forecast horizon (default 1). Used for the
-#'   Newey-West bandwidth and HLN correction.
+#' @param h Integer. Forecast horizon (default 1). Sets the number of
+#'   autocovariances in the variance estimate and the HLN correction.
 #' @param loss Character. Loss function: `"squared"` or `"absolute"`.
+#' @param varestimator Character. Long-run variance estimator: `"acf"`
+#'   (default, equal weights, as in Diebold and Mariano 1995) or
+#'   `"bartlett"` (Bartlett weights `1 - k/h`).
 #'
 #' @return A list with components `statistic`, `p_value`, `alternative`,
-#'   `method`, and `n`.
+#'   `method`, `varestimator` (the estimator actually used), and `n`.
 #'
 #' @references
 #' Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
 #' *Journal of Business & Economic Statistics*, 13(3), 253--263.
 #' \doi{10.1080/07350015.1995.10524599}
+#'
+#' Clark, T.E. and West, K.D. (2007). Approximately normal tests for
+#' equal predictive accuracy in nested models. *Journal of
+#' Econometrics*, 138(1), 291--311. \doi{10.1016/j.jeconom.2006.05.023}
 #'
 #' Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality
 #' of prediction mean squared errors. *International Journal of Forecasting*,
@@ -72,9 +92,11 @@ nc_evaluate <- function(forecast, actual) {
 #' nc_dm_test(e1, e2)
 #' }
 nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
-                       h = 1L, loss = c("squared", "absolute")) {
+                       h = 1L, loss = c("squared", "absolute"),
+                       varestimator = c("acf", "bartlett")) {
   alternative <- match.arg(alternative)
   loss <- match.arg(loss)
+  varestimator <- match.arg(varestimator)
   validate_numeric(e1, "e1")
   validate_numeric(e2, "e2")
   if (length(e1) != length(e2)) {
@@ -95,16 +117,27 @@ nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
 
   d_bar <- mean(d)
 
-  # HAC variance estimate using Bartlett (triangular) kernel
-  # This guarantees non-negative variance (Newey-West 1987)
-  acf_obj <- stats::acf(d, lag.max = max(1L, h - 1L), type = "covariance",
+  # Long-run variance of d from its first h - 1 autocovariances
+  # (gamma[1] is the variance, gamma[k + 1] the lag-k autocovariance)
+  acf_obj <- stats::acf(d, lag.max = h - 1L, type = "covariance",
                          plot = FALSE)
-  gamma <- as.numeric(acf_obj$acf)  # gamma[1] = var, gamma[2] = cov(lag 1), ...
+  gamma <- as.numeric(acf_obj$acf)
+  lrv <- function(weights) {
+    (gamma[1] + 2 * sum(weights * gamma[-1])) / n
+  }
 
   if (h > 1) {
-    # Bartlett weights: w_k = 1 - k/h
-    weights <- 1 - seq_len(h - 1) / h
-    var_d <- (gamma[1] + 2 * sum(weights * gamma[-1])) / n
+    w_acf <- rep(1, h - 1)
+    w_bartlett <- 1 - seq_len(h - 1) / h
+    var_d <- lrv(if (varestimator == "acf") w_acf else w_bartlett)
+    if (var_d <= 0 && varestimator == "acf") {
+      cli_warn(c(
+        "Equal-weight long-run variance is non-positive.",
+        "i" = "Falling back to Bartlett weights."
+      ))
+      varestimator <- "bartlett"
+      var_d <- lrv(w_bartlett)
+    }
   } else {
     var_d <- gamma[1] / n
   }
@@ -113,7 +146,7 @@ nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
     cli_warn("Estimated variance is non-positive; returning NA.")
     return(list(statistic = NA_real_, p_value = NA_real_,
                 alternative = alternative, method = "Diebold-Mariano (HLN)",
-                n = n))
+                varestimator = varestimator, n = n))
   }
 
   dm_stat <- d_bar / sqrt(var_d)
@@ -134,6 +167,7 @@ nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
     p_value = p_val,
     alternative = alternative,
     method = "Diebold-Mariano (HLN)",
+    varestimator = varestimator,
     n = n
   )
 }
