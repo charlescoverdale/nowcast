@@ -1,5 +1,9 @@
 # nowcast (development version)
 
+* README: removed the link to the technical working paper, which was
+  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
+  returns HTTP 404.
+
 * `nc_dm_test()` now uses the equal-weight long-run variance of
   Diebold and Mariano (1995), the estimator the Harvey, Leybourne and
   Newbold (1997) correction is derived for. It previously used Bartlett
