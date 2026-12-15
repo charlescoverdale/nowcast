@@ -1,8 +1,8 @@
 # nowcast: full API reference
 
-> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.
+> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales).
 
-- Version: 0.1.1
+- Version: 0.1.1.9000
 - Install: `install.packages("nowcast")`
 - CRAN: https://CRAN.R-project.org/package=nowcast
 - GitHub: https://github.com/charlescoverdale/nowcast
@@ -257,7 +257,7 @@ nc_compute(d, method = "bridge", formula = gdp ~ ind1)
 
 **Diebold-Mariano Test for Equal Predictive Accuracy**
 
-Tests whether two sets of forecast errors have equal predictive accuracy. Implements the modified test of Harvey, Leybourne, and Newbold (1997), which applies a finite-sample correction to the original Diebold and Mariano (1995) statistic and uses the t distribution rather than the normal. The Bartlett (triangular) kernel is used for HAC variance estimation, which guarantees a non-negative variance estimate.
+Tests whether two sets of forecast errors have equal predictive accuracy. Implements the modified test of Harvey, Leybourne, and Newbold (1997), which applies a finite-sample correction to the original Diebold and Mariano (1995) statistic and uses the t distribution rather than the normal.
 
 **Usage**
 
@@ -267,7 +267,8 @@ nc_dm_test(
   e2,
   alternative = c("two.sided", "less", "greater"),
   h = 1L,
-  loss = c("squared", "absolute")
+  loss = c("squared", "absolute"),
+  varestimator = c("acf", "bartlett")
 )
 ```
 
@@ -276,12 +277,13 @@ nc_dm_test(
 - `e1`: Numeric vector. Forecast errors from model 1.
 - `e2`: Numeric vector. Forecast errors from model 2 (same length).
 - `alternative`: Character. `"two.sided"`, `"less"` (model 1 better), or `"greater"` (model 2 better).
-- `h`: Integer. Forecast horizon (default 1). Used for the Newey-West bandwidth and HLN correction.
+- `h`: Integer. Forecast horizon (default 1). Sets the number of autocovariances in the variance estimate and the HLN correction.
 - `loss`: Character. Loss function: `"squared"` or `"absolute"`.
+- `varestimator`: Character. Long-run variance estimator: `"acf"` (default, equal weights, as in Diebold and Mariano 1995) or `"bartlett"` (Bartlett weights `1 - k/h`).
 
 **Returns**
 
-A list with components `statistic`, `p_value`, `alternative`, `method`, and `n`.
+A list with components `statistic`, `p_value`, `alternative`, `method`, `varestimator` (the estimator actually used), and `n`.
 
 **Example**
 

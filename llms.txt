@@ -1,10 +1,10 @@
 # nowcast
 
-> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e. Install with `install.packages("nowcast")`.
+> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Install with `install.packages("nowcast")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/nowcast/main/llms-full.txt
 
-Version: 0.1.0. License: MIT.
+Version: 0.1.1.9000. License: MIT.
 
 ## Functions
 
