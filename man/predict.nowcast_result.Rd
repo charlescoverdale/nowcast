@@ -9,7 +9,8 @@
 \arguments{
 \item{object}{A \code{nowcast_result} object.}
 
-\item{newdata}{A data frame with indicator values.}
+\item{newdata}{A data frame with indicator values and, optionally, a
+\code{date} column.}
 
 \item{...}{Additional arguments (currently unused).}
 }
@@ -18,4 +19,11 @@ A numeric vector of predictions.
 }
 \description{
 Generate predictions from a fitted nowcast model for new indicator data.
+}
+\details{
+Target lags are filled in from the data the model was fitted on. With a
+\code{date} column in \code{newdata}, each row uses the lags for its own period.
+Without one, every row is taken to be the period after the last published
+target. Lags given in \code{newdata} as \code{.ar_1}, \code{.ar_2} and so on are used as
+they are.
 }

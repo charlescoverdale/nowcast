@@ -20,7 +20,8 @@ plot.nowcast_result <- function(x, ...) {
                 na.rm = TRUE)
   ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
 
-  plot(fv$date, fv$actual, type = "l", lwd = 2,
+  # The extra point has no value to draw but widens the axis to the nowcast
+  plot(c(fv$date, x$target_period), c(fv$actual, NA), type = "l", lwd = 2,
        xlab = "Date", ylab = "Value",
        ylim = ylim,
        main = paste0("Nowcast: ", x$method),

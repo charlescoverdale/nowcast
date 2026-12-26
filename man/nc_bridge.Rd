@@ -14,7 +14,9 @@ and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}).}
 \code{formula} plus a \code{date} column.}
 
 \item{newdata}{A one-row data frame with indicator values for the nowcast
-period. If \code{NULL}, the last complete row of \code{data} is used.}
+period. Without a \code{date} column it is taken to be for the period after the
+last published target. If \code{NULL}, the period is chosen from \code{data} as
+described below.}
 
 \item{ar_order}{Integer. Number of autoregressive lags of the target to
 include (default 1). Set to 0 for a static bridge equation with no
@@ -24,7 +26,8 @@ AR terms.}
 (default 0.05).}
 }
 \value{
-A \code{nowcast_result} object.
+A \code{nowcast_result} object. \code{target_period} is the period of the
+nowcast.
 }
 \description{
 Estimate a bridge equation via OLS and produce a nowcast for the current
@@ -35,6 +38,18 @@ Runstler and Sedillot 2003), an autoregressive term for the target
 variable can be included via the \code{ar_order} argument.
 }
 \details{
+Without \code{newdata}, the nowcast is for the first period after the last
+published target for which all indicators and target lags are available, and
+a message names it. This is what \code{\link[=nc_align]{nc_align()}} prepares: it keeps the periods
+after the last target with \code{NA} for the target. If there is no such period,
+the last row with all indicators and lags is used instead. Its target is
+already published, so the result is a fitted value and not a nowcast, and a
+message says so.
+
+Rows are sorted by \code{date} and target lags are matched by date. The period
+after a missing row therefore has no first lag, and is left out of the fit.
+Daily and other data spaced less than a week apart are lagged by row.
+
 Prediction intervals are computed using the full prediction standard error,
 which accounts for both residual variance and estimation uncertainty in the
 coefficients, evaluated against a \emph{t} distribution with appropriate degrees
@@ -57,6 +72,7 @@ d <- data.frame(
   ind1 = cumsum(rnorm(10, 0.4, 0.2)),
   ind2 = cumsum(rnorm(10, 0.3, 0.4))
 )
+d$gdp[10] <- NA # 2024 is not yet published
 nc_bridge(gdp ~ ind1 + ind2, data = d)
 }
 }

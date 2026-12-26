@@ -18,6 +18,11 @@ A data frame with one row and columns \code{rmse}, \code{mae}, and \code{bias}.
 Compute standard forecast evaluation metrics: root mean squared error
 (RMSE), mean absolute error (MAE), and mean bias.
 }
+\details{
+Pairs with a missing value, such as a period whose target is not yet
+published, are left out and a message says how many. Infinite values are
+kept, so an infinite forecast gives an infinite RMSE.
+}
 \examples{
 nc_evaluate(c(1.0, 2.0, 3.0), c(1.1, 1.8, 3.2))
 }

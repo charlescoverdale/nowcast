@@ -23,6 +23,10 @@ by one observation for \code{"diff"} and \code{"log_diff"}.
 Apply common transformations to make a time series stationary. Supports
 first differencing, log differencing (growth rates), and standardisation.
 }
+\details{
+For a data frame, differences are between consecutive periods. If a period
+is missing from the rows, the next difference is \code{NA} and a message says so.
+}
 \examples{
 df <- data.frame(
   date = seq(as.Date("2020-01-01"), as.Date("2020-06-01"), by = "month"),

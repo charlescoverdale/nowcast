@@ -7,6 +7,18 @@
 #' Runstler and Sedillot 2003), an autoregressive term for the target
 #' variable can be included via the `ar_order` argument.
 #'
+#' Without `newdata`, the nowcast is for the first period after the last
+#' published target for which all indicators and target lags are available, and
+#' a message names it. This is what [nc_align()] prepares: it keeps the periods
+#' after the last target with `NA` for the target. If there is no such period,
+#' the last row with all indicators and lags is used instead. Its target is
+#' already published, so the result is a fitted value and not a nowcast, and a
+#' message says so.
+#'
+#' Rows are sorted by `date` and target lags are matched by date. The period
+#' after a missing row therefore has no first lag, and is left out of the fit.
+#' Daily and other data spaced less than a week apart are lagged by row.
+#'
 #' Prediction intervals are computed using the full prediction standard error,
 #' which accounts for both residual variance and estimation uncertainty in the
 #' coefficients, evaluated against a *t* distribution with appropriate degrees
@@ -24,14 +36,17 @@
 #' @param data A data frame (or `nc_dataset`) containing the variables in
 #'   `formula` plus a `date` column.
 #' @param newdata A one-row data frame with indicator values for the nowcast
-#'   period. If `NULL`, the last complete row of `data` is used.
+#'   period. Without a `date` column it is taken to be for the period after the
+#'   last published target. If `NULL`, the period is chosen from `data` as
+#'   described below.
 #' @param ar_order Integer. Number of autoregressive lags of the target to
 #'   include (default 1). Set to 0 for a static bridge equation with no
 #'   AR terms.
 #' @param alpha Numeric. Significance level for prediction intervals
 #'   (default 0.05).
 #'
-#' @return A `nowcast_result` object.
+#' @return A `nowcast_result` object. `target_period` is the period of the
+#'   nowcast.
 #'
 #' @references
 #' Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to
@@ -49,6 +64,7 @@
 #'   ind1 = cumsum(rnorm(10, 0.4, 0.2)),
 #'   ind2 = cumsum(rnorm(10, 0.3, 0.4))
 #' )
+#' d$gdp[10] <- NA # 2024 is not yet published
 #' nc_bridge(gdp ~ ind1 + ind2, data = d)
 #' }
 nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
@@ -65,6 +81,10 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
     data <- data$data
   }
   validate_data_frame(data, "data")
+  validate_has_rows(data, "data")
+  validate_alpha(alpha)
+  validate_whole(ar_order, "ar_order")
+  if (!is.null(newdata)) validate_data_frame(newdata, "newdata")
 
   # Get target name from formula
   target_name <- as.character(formula[[2]])
@@ -72,35 +92,33 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
     cli_abort("Target variable {.field {target_name}} not found in {.arg data}.")
   }
 
-  # Store dates before model fitting
-  if ("date" %in% names(data)) {
-    dates <- data$date
+  # Sort by date, so that lags and the last row mean what they say
+  has_dates <- "date" %in% names(data)
+  if (has_dates) {
+    dates <- as_period_dates(data$date, "data$date")
+    data <- data[order(dates), , drop = FALSE]
+    dates <- sort(dates)
+    if (ar_order > 0) validate_unique_dates(dates)
+    index <- period_index(dates)
   } else {
-    dates <- seq_len(nrow(data))
+    dates <- index <- seq_len(nrow(data))
   }
 
   # Add AR lags if requested
   fit_data <- data[, setdiff(names(data), "date"), drop = FALSE]
-  ar_names <- character(0)
-  if (ar_order > 0) {
-    for (lag in seq_len(ar_order)) {
-      ar_col <- paste0(".ar_", lag)
-      ar_names <- c(ar_names, ar_col)
-      fit_data[[ar_col]] <- c(rep(NA_real_, lag),
-                               fit_data[[target_name]][seq_len(nrow(fit_data) - lag)])
-    }
-    # Extend formula to include AR terms
-    ar_terms <- paste(ar_names, collapse = " + ")
-    formula <- stats::as.formula(
-      paste(deparse(formula), "+", ar_terms),
-      env = environment(formula)
-    )
+  target <- fit_data[[target_name]]
+  ar_names <- ar_columns(ar_order)
+  for (lag in seq_along(ar_names)) {
+    fit_data[[ar_names[lag]]] <- lag_by_period(target, index, lag)
   }
+  formula <- add_ar_terms(formula, ar_names)
 
-  # Check for zero-variance columns among predictors
+  # Check for zero-variance columns among predictors. Text and factors have no
+  # variance; lm() stops if they hold a single value.
   pred_vars <- all.vars(formula[[3]])
   for (pv in pred_vars) {
-    if (pv %in% names(fit_data) && stats::var(fit_data[[pv]], na.rm = TRUE) < .Machine$double.eps) {
+    if (pv %in% names(fit_data) && is.numeric(fit_data[[pv]]) &&
+        isTRUE(stats::var(fit_data[[pv]], na.rm = TRUE) < .Machine$double.eps)) {
       cli_abort("Predictor {.field {pv}} has zero variance.")
     }
   }
@@ -113,7 +131,7 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       cli_abort(c(
         "Model fitting failed.",
         "i" = "Check for multicollinearity or insufficient data.",
-        "x" = conditionMessage(e)
+        "x" = "{conditionMessage(e)}"
       ))
     }
   )
@@ -132,31 +150,31 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
   fitted_df$residual <- fitted_df$actual - fitted_df$fitted
 
   # Nowcast with proper prediction intervals
+  last <- last_published(target)
+  history <- data.frame(date = dates, value = target, index = index)
   if (is.null(newdata)) {
-    last_row <- fit_data[nrow(fit_data), , drop = FALSE]
-    pred <- stats::predict(fit, newdata = last_row,
-                           interval = "prediction", level = 1 - alpha)
-    target_period <- dates[length(dates)]
+    ready <- which(rowSums(is.na(fit_data[, pred_vars, drop = FALSE])) == 0)
+    row <- choose_period(ready, last, dates)
+    newdata <- fit_data[row, , drop = FALSE]
+    target_period <- dates[row]
   } else {
-    # Add AR terms to newdata if needed
-    if (ar_order > 0) {
-      for (lag in seq_len(ar_order)) {
-        ar_col <- paste0(".ar_", lag)
-        if (!ar_col %in% names(newdata)) {
-          # Use the last available target values
-          n_data <- nrow(fit_data)
-          newdata[[ar_col]] <- fit_data[[target_name]][n_data - lag + 1]
-        }
-      }
+    newdata <- add_ar_lags(newdata, history, ar_order)
+    lacking <- Filter(function(v) anyNA(newdata[[v]]), setdiff(pred_vars, ar_names))
+    if (length(lacking) > 0) {
+      cli_warn("{.arg newdata} has no value for {.field {lacking}}, so the nowcast is NA.")
     }
-    pred <- stats::predict(fit, newdata = newdata,
-                           interval = "prediction", level = 1 - alpha)
-    if ("date" %in% names(newdata)) {
-      target_period <- newdata$date[1]
+    target_period <- if ("date" %in% names(newdata)) {
+      newdata$date[1]
+    } else if (!has_dates) {
+      max(dates)
+    } else if (last < length(dates) && index[last + 1] == index[last] + 1) {
+      dates[last + 1]
     } else {
-      target_period <- max(dates, na.rm = TRUE)
+      next_period(dates[last], dates)
     }
   }
+  pred <- stats::predict(fit, newdata = newdata,
+                         interval = "prediction", level = 1 - alpha)
 
   nc_val <- as.numeric(pred[, "fit"])
   ci_lower <- as.numeric(pred[, "lwr"])
@@ -199,8 +217,37 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       dw_stat = dw_stat,
       n_obs = sum(cc),
       ar_order = ar_order,
+      target_history = history,
       formula = formula
     ),
     alpha = alpha
   )
+}
+
+# Choose the row to nowcast: the first after the last published target with
+# all its data, or failing that the last row that has it
+choose_period <- function(ready, last, dates) {
+  label <- function(i) {
+    if (inherits(dates, "Date")) format(dates[i]) else paste("row", i)
+  }
+  later <- ready[ready > last]
+  if (length(later) > 0) {
+    row <- later[1]
+    cli_inform(c(
+      "i" = "Nowcast for {label(row)}. The last published target is {label(last)}."
+    ))
+    return(row)
+  }
+
+  row <- max(ready)
+  reason <- if (last == length(dates)) {
+    "is in the data"
+  } else {
+    "has all its indicators and target lags"
+  }
+  cli_inform(c(
+    "!" = "No period after the last published target ({label(last)}) {reason}.",
+    "i" = "Using the last complete row, {label(row)}. This is a fitted value, not a nowcast."
+  ))
+  row
 }

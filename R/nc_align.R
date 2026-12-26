@@ -1,8 +1,16 @@
 #' Align Mixed-Frequency Time Series
 #'
-#' Merges a quarterly target series with one or more higher-frequency indicator
-#' series into a single aligned dataset. Monthly indicators are aggregated to
-#' the quarterly frequency using the specified function (default: mean).
+#' Merges a quarterly or annual target series with one or more higher-frequency
+#' indicator series into a single aligned dataset. Indicators are aggregated to
+#' the frequency of the target using the specified function (default: mean).
+#'
+#' Periods after the last one in `target` are kept when at least one indicator
+#' has data for them, with `NA` for the target. These are the periods that
+#' [nc_bridge()] can nowcast.
+#'
+#' The target must have one row per quarter or per year. An annual target is
+#' matched to calendar years. A target with a single row is taken to be
+#' quarterly.
 #'
 #' The default `agg_fun = mean` is appropriate for **flow variables** measured
 #' as rates or indices (GDP growth, CPI). For stock variables (interest rates,
@@ -10,6 +18,8 @@
 #' end-of-period values. For flow variables in levels (total sales), use
 #' `agg_fun = sum` -- but note that `sum` will understate the true quarterly
 #' total for partial quarters at the ragged edge (a warning is emitted).
+#' Observations are sorted by date first, and a period in which an indicator
+#' has no data is `NA` whatever the function.
 #'
 #' When a quarter has fewer than `freq_ratio` monthly observations (a partial
 #' quarter at the ragged edge), the aggregation proceeds on the available
@@ -18,24 +28,27 @@
 #' for each indicator.
 #'
 #' @param target A data frame with columns `date` (Date) and `value` (numeric)
-#'   containing the quarterly target variable (e.g. GDP growth).
+#'   containing the quarterly or annual target variable (e.g. GDP growth).
 #' @param ... One or more data frames, each with columns `date` and `value`.
 #'   Names are used as column names in the output; if unnamed, generic names
 #'   are assigned.
 #' @param freq_ratio Integer. The number of high-frequency observations per
-#'   low-frequency period (default 3 for monthly-to-quarterly).
+#'   low-frequency period, used to detect partial periods. The default
+#'   (`NULL`) is 3 for a quarterly target and 12 for an annual one, as for
+#'   monthly indicators.
 #' @param agg_fun Function used to aggregate indicators to the target frequency
 #'   (default [mean]).
 #'
 #' @return An `nc_dataset` object — a list with components:
 #' \describe{
-#'   \item{data}{A data frame with `date` (quarter start dates) plus columns
-#'     for the target and each indicator.}
+#'   \item{data}{A data frame with `date` (first day of the quarter or year)
+#'     plus columns for the target and each indicator.}
 #'   \item{target_col}{Name of the target column.}
 #'   \item{indicator_cols}{Character vector of indicator column names.}
 #'   \item{target_freq}{Detected frequency of the target series.}
 #'   \item{indicator_freq}{Detected frequency of the indicator series.}
-#'   \item{availability}{A data frame summarising data availability per series.}
+#'   \item{availability}{A data frame summarising data availability per
+#'     series, from the series as supplied. See [nc_ragged_edge()].}
 #' }
 #'
 #' @export
@@ -50,12 +63,13 @@
 #'   value = rnorm(48)
 #' )
 #' aligned <- nc_align(target, indicator1 = ind1)
-nc_align <- function(target, ..., freq_ratio = 3L,
+nc_align <- function(target, ..., freq_ratio = NULL,
                      agg_fun = mean) {
   validate_data_frame(target, "target")
   if (!all(c("date", "value") %in% names(target))) {
     cli_abort("{.arg target} must have columns {.field date} and {.field value}.")
   }
+  validate_has_rows(target, "target")
   validate_date(target$date, "target$date")
   validate_numeric(target$value, "target$value")
 
@@ -79,6 +93,7 @@ nc_align <- function(target, ..., freq_ratio = 3L,
     if (!all(c("date", "value") %in% names(ind))) {
       cli_abort("Indicator {.field {nm}} must have columns {.field date} and {.field value}.")
     }
+    validate_has_rows(ind, nm)
     validate_date(ind$date, paste0(nm, "$date"))
     validate_numeric(ind$value, paste0(nm, "$value"))
   }
@@ -88,67 +103,93 @@ nc_align <- function(target, ..., freq_ratio = 3L,
   ind_freqs <- vapply(indicators, function(ind) detect_frequency(ind$date),
                       character(1))
 
-  # Assign quarter dates to target
-  target$quarter_date <- to_quarter_date(target$date)
-  merged <- data.frame(date = sort(unique(target$quarter_date)))
-  merged$target <- target$value[match(merged$date, target$quarter_date)]
+  # Work at the target's own frequency
+  if (anyDuplicated(target$date[!is.na(target$date)])) {
+    cli_abort("{.arg target} has more than one row for the same date.")
+  }
+  if (!target_freq %in% c("quarterly", "annual", "unknown")) {
+    cli_abort(c(
+      "{.arg target} must be quarterly or annual, but its dates look {target_freq}.",
+      "i" = "Drop rows that hold no value, or aggregate it first with {.fn nc_aggregate}."
+    ))
+  }
+  is_annual <- target_freq == "annual"
+  to_period <- if (is_annual) to_year_date else to_quarter_date
+  period_name <- if (is_annual) "year" else "quarter"
+  months_per_period <- if (is_annual) 12L else 3L
+  if (is.null(freq_ratio)) freq_ratio <- months_per_period
 
-  # Aggregate each indicator to quarterly
+  target <- target[!is.na(target$date), , drop = FALSE]
+  target_period <- to_period(target$date)
+  repeated <- unique(target_period[duplicated(target_period)])
+  if (length(repeated) > 0) {
+    cli_abort(c(
+      "{.arg target} has more than one row for the same {period_name}.",
+      "x" = "Repeated: {format(repeated)}."
+    ))
+  }
+
+  # Drop rows without a date, then find the periods each indicator covers
+  indicators <- lapply(indicators, function(ind) {
+    ind <- ind[!is.na(ind$date), , drop = FALSE]
+    ind$period <- to_period(ind$date)
+    ind
+  })
+  covered <- do.call(c, unname(lapply(indicators, function(ind) {
+    ind$period[!is.na(ind$value)]
+  })))
+  later <- unique(covered[covered > max(target_period)])
+  merged <- data.frame(date = sort(c(target_period, later)))
+  merged$target <- target$value[match(merged$date, target_period)]
+
+  # Aggregate each indicator to the target frequency
   has_partial <- FALSE
   for (nm in ind_names) {
     ind <- indicators[[nm]]
-    ind$quarter_date <- to_quarter_date(ind$date)
 
-    # Count observations per quarter (for partial-quarter detection)
+    # Count observations per period (for partial-period detection)
     obs_count <- stats::aggregate(
-      ind$value, by = list(quarter_date = ind$quarter_date),
-      FUN = function(x, ...) sum(!is.na(x))
+      ind$value, by = list(date = ind$period), FUN = function(x) sum(!is.na(x))
     )
     names(obs_count) <- c("date", paste0(nm, "_n_months"))
 
-    # Check for partial quarters
+    # Check for partial periods
     if (any(obs_count[[2]] < freq_ratio & obs_count[[2]] > 0)) {
       has_partial <- TRUE
     }
 
-    agg <- stats::aggregate(ind$value, by = list(quarter_date = ind$quarter_date),
-                            FUN = agg_fun, na.rm = TRUE)
+    agg <- aggregate_periods(ind$date, ind$value, ind$period, agg_fun)
     names(agg) <- c("date", nm)
     merged <- merge(merged, agg, by = "date", all.x = TRUE)
     merged <- merge(merged, obs_count, by = "date", all.x = TRUE)
   }
 
   if (has_partial) {
-    is_sum <- identical(agg_fun, sum) || identical(agg_fun, base::sum)
-    if (is_sum) {
-      cli_warn(c(
-        "!" = "Partial quarters detected with {.code sum} aggregation.",
-        "i" = "Sums for partial quarters will understate the true quarterly total.",
-        "i" = "Check {.code *_n_months} columns in the output data."
-      ))
-    } else {
-      cli_inform(c(
-        "i" = "Some quarters have fewer than {freq_ratio} monthly observations (partial quarter).",
-        "i" = "Check {.code *_n_months} columns in the output data."
-      ))
-    }
+    report_partial(
+      agg_fun,
+      paste0("Some ", period_name, "s have fewer than ", freq_ratio,
+             " monthly observations (partial ", period_name, ")."),
+      "Check `*_n_months` columns in the output data."
+    )
   }
 
-  # Build availability summary
-  avail <- data.frame(
-    series = c("target", ind_names),
-    first_date = c(min(target$date, na.rm = TRUE),
-                   vapply(indicators, function(x) min(x$date, na.rm = TRUE),
-                          numeric(1))),
-    last_date = c(max(target$date, na.rm = TRUE),
-                  vapply(indicators, function(x) max(x$date, na.rm = TRUE),
-                         numeric(1))),
-    n_obs = c(sum(!is.na(target$value)),
-              vapply(indicators, function(x) sum(!is.na(x$value)), integer(1))),
-    stringsAsFactors = FALSE
+  # Availability comes from the series as supplied: the aligned data only
+  # shows which quarter each series reaches
+  avail <- rbind(
+    summarise_series("target", target$date, target$value,
+                     sum(is.na(merged$target))),
+    do.call(rbind, unname(Map(function(nm, ind, freq) {
+      has_value <- ind$date[!is.na(ind$value)]
+      n_missing <- if (freq %in% c("quarterly", "semi-annual", "annual")) {
+        sum(!merged$date %in% to_period(has_value))
+      } else {
+        months <- rep(month_number(merged$date), each = months_per_period) +
+          seq_len(months_per_period) - 1L
+        sum(!months %in% month_number(has_value))
+      }
+      summarise_series(nm, ind$date, ind$value, n_missing)
+    }, ind_names, indicators, ind_freqs)))
   )
-  avail$first_date <- as.Date(avail$first_date, origin = "1970-01-01")
-  avail$last_date <- as.Date(avail$last_date, origin = "1970-01-01")
 
   new_nc_dataset(
     data = merged,
@@ -165,10 +206,22 @@ nc_align <- function(target, ..., freq_ratio = 3L,
 #' Shows which series have data through which date, highlighting the ragged
 #' edge where indicators have different publication lags.
 #'
+#' For an `nc_dataset` the dates come from the series given to [nc_align()],
+#' before aggregation, so a monthly indicator is reported to the month.
+#'
 #' @param data An `nc_dataset` object, or a data frame with a `date` column.
 #'
-#' @return A data frame with columns `series`, `first_date`, `last_date`,
-#'   `n_obs`, and `n_missing`.
+#' @return A data frame with columns:
+#' \describe{
+#'   \item{series}{Name of the series.}
+#'   \item{first_date, last_date}{First and last date with a value.}
+#'   \item{n_obs}{Number of values.}
+#'   \item{n_missing}{For a data frame, rows without a value. For an
+#'     `nc_dataset`, gaps in the aligned periods: quarters (or years) without
+#'     a value for the target, and months without a value for an indicator.
+#'     Indicators that are not monthly or more frequent are counted in
+#'     quarters (or years) too.}
+#' }
 #'
 #' @export
 #' @examples
@@ -184,39 +237,36 @@ nc_align <- function(target, ..., freq_ratio = 3L,
 #' nc_ragged_edge(ds)
 nc_ragged_edge <- function(data) {
   if (inherits(data, "nc_dataset")) {
-    df <- data$data
-    cols <- c(data$target_col, data$indicator_cols)
-  } else {
-    validate_data_frame(data, "data")
-    if (!"date" %in% names(data)) {
-      cli_abort("{.arg data} must have a {.field date} column.")
-    }
-    df <- data
-    cols <- setdiff(names(df), "date")
-    # Exclude _n_months columns
-    cols <- cols[!grepl("_n_months$", cols)]
+    return(data$availability)
   }
 
-  result <- data.frame(
-    series = cols,
-    first_date = as.Date(NA),
-    last_date = as.Date(NA),
-    n_obs = integer(length(cols)),
-    n_missing = integer(length(cols)),
+  validate_data_frame(data, "data")
+  if (!"date" %in% names(data)) {
+    cli_abort("{.arg data} must have a {.field date} column.")
+  }
+  cols <- setdiff(names(data), "date")
+  # Exclude _n_months columns
+  cols <- cols[!grepl("_n_months$", cols)]
+
+  result <- lapply(cols, function(col) {
+    summarise_series(col, data$date, data[[col]], sum(is.na(data[[col]])))
+  })
+  if (length(result) == 0) {
+    return(summarise_series("", as.Date(NA), NA, 0L)[0, ])
+  }
+  do.call(rbind, result)
+}
+
+# One row of the availability table: dates and count of non-missing values
+summarise_series <- function(series, dates, values, n_missing) {
+  has_value <- !is.na(values)
+  range <- if (any(has_value)) range(dates[has_value]) else as.Date(c(NA, NA))
+  data.frame(
+    series = series,
+    first_date = as.Date(range[1]),
+    last_date = as.Date(range[2]),
+    n_obs = sum(has_value),
+    n_missing = as.integer(n_missing),
     stringsAsFactors = FALSE
   )
-
-  for (i in seq_along(cols)) {
-    col <- cols[i]
-    vals <- df[[col]]
-    non_na <- !is.na(vals)
-    result$n_obs[i] <- sum(non_na)
-    result$n_missing[i] <- sum(is.na(vals))
-    if (any(non_na)) {
-      result$first_date[i] <- min(df$date[non_na])
-      result$last_date[i] <- max(df$date[non_na])
-    }
-  }
-
-  result
 }

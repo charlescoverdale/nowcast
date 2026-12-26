@@ -108,12 +108,15 @@ test_that("nc_transform standardize errors on constant values", {
 
 # --- Audit phase 2: nc_aggregate with sum and NAs ---
 
-test_that("nc_aggregate with sum drops NAs silently", {
+test_that("nc_aggregate with sum drops NAs and warns", {
   monthly <- data.frame(
     date = seq(as.Date("2020-01-01"), by = "month", length.out = 3),
     value = c(10, NA, 30)
   )
-  quarterly <- nc_aggregate(monthly, to = "quarterly", fun = sum)
+  expect_warning(
+    quarterly <- nc_aggregate(monthly, to = "quarterly", fun = sum),
+    "fewer than 3"
+  )
   # sum(10, NA, 30, na.rm = TRUE) = 40, not 60
   expect_equal(quarterly$value[1], 40)
 })

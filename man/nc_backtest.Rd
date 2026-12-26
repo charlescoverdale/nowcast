@@ -64,6 +64,10 @@ overstate true real-time accuracy.
 Prediction intervals are computed using the full prediction standard
 error from \code{predict.lm(..., interval = "prediction")}, accounting for
 both residual variance and coefficient estimation uncertainty.
+
+Periods whose target is not yet published cannot be evaluated and are left
+out of the results. Autoregressive lags are matched by date, so the period
+after a missing row has no first lag and is left out as well.
 }
 \examples{
 \donttest{

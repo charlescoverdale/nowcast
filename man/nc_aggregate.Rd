@@ -28,6 +28,10 @@ For flow variables measured in levels (e.g. total retail sales), use
 \code{fun = sum}. For \strong{stock variables} (e.g. interest rates, exchange
 rates), use \code{fun = function(x, ...) tail(x, 1)} to take the
 end-of-period value.
+
+Observations are sorted by date first. A period with no data is \code{NA}
+whatever the function. For monthly or quarterly data, a message (a warning
+with \code{fun = sum}) names the periods with only part of their observations.
 }
 \examples{
 monthly <- data.frame(

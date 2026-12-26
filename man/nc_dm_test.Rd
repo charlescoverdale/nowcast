@@ -32,7 +32,8 @@ autocovariances in the variance estimate and the HLN correction.}
 }
 \value{
 A list with components \code{statistic}, \code{p_value}, \code{alternative},
-\code{method}, \code{varestimator} (the estimator actually used), and \code{n}.
+\code{method}, \code{varestimator} (the estimator actually used), and \code{n} (the
+number of pairs used).
 }
 \description{
 Tests whether two sets of forecast errors have equal predictive accuracy.
@@ -55,6 +56,9 @@ The test assumes the two forecasts come from non-nested models. For
 nested models, such as a bridge equation against an autoregressive
 benchmark it contains, the statistic is not asymptotically normal
 under the null and the test is undersized; see Clark and West (2007).
+
+Pairs where either error is missing, such as a period whose target is not
+yet published, are left out and a message says how many.
 }
 \examples{
 \donttest{

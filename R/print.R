@@ -50,11 +50,13 @@ summary.nowcast_result <- function(object, ...) {
         else if (pv < 0.01) sig <- " **"
         else if (pv < 0.05) sig <- " *"
       }
-      cli_bullets(c("*" = paste0(
+      # Passed as a value, so braces in a column name are not run as code
+      line <- paste0(
         rownames(coefs)[i], ": ",
         round(coefs$estimate[i], 4),
         " (SE: ", round(coefs$std_error[i], 4), ")", sig
-      )))
+      )
+      cli_bullets(c("*" = "{line}"))
     }
   }
 

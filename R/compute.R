@@ -44,20 +44,11 @@ nc_compute <- function(data, method = "bridge", ...) {
 
   switch(method,
     bridge = {
-      args <- list(...)
-      if ("formula" %in% names(args)) {
-        nc_bridge(formula = args$formula, data = data,
-                  newdata = args$newdata,
-                  ar_order = if (is.null(args$ar_order)) 1L else args$ar_order,
-                  alpha = if (is.null(args$alpha)) 0.05 else args$alpha)
-      } else {
-        # If first unnamed arg is a formula
-        if (length(args) > 0 && inherits(args[[1]], "formula")) {
-          nc_bridge(formula = args[[1]], data = data)
-        } else {
-          cli_abort("Method {.val bridge} requires a {.arg formula}.")
-        }
+      is_formula <- vapply(list(...), inherits, logical(1), "formula")
+      if (!any(is_formula)) {
+        cli_abort("Method {.val bridge} requires a {.arg formula}.")
       }
+      nc_bridge(data = data, ...)
     }
   )
 }

@@ -4,18 +4,20 @@
 \alias{nc_align}
 \title{Align Mixed-Frequency Time Series}
 \usage{
-nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
+nc_align(target, ..., freq_ratio = NULL, agg_fun = mean)
 }
 \arguments{
 \item{target}{A data frame with columns \code{date} (Date) and \code{value} (numeric)
-containing the quarterly target variable (e.g. GDP growth).}
+containing the quarterly or annual target variable (e.g. GDP growth).}
 
 \item{...}{One or more data frames, each with columns \code{date} and \code{value}.
 Names are used as column names in the output; if unnamed, generic names
 are assigned.}
 
 \item{freq_ratio}{Integer. The number of high-frequency observations per
-low-frequency period (default 3 for monthly-to-quarterly).}
+low-frequency period, used to detect partial periods. The default
+(\code{NULL}) is 3 for a quarterly target and 12 for an annual one, as for
+monthly indicators.}
 
 \item{agg_fun}{Function used to aggregate indicators to the target frequency
 (default \link{mean}).}
@@ -23,27 +25,38 @@ low-frequency period (default 3 for monthly-to-quarterly).}
 \value{
 An \code{nc_dataset} object — a list with components:
 \describe{
-\item{data}{A data frame with \code{date} (quarter start dates) plus columns
-for the target and each indicator.}
+\item{data}{A data frame with \code{date} (first day of the quarter or year)
+plus columns for the target and each indicator.}
 \item{target_col}{Name of the target column.}
 \item{indicator_cols}{Character vector of indicator column names.}
 \item{target_freq}{Detected frequency of the target series.}
 \item{indicator_freq}{Detected frequency of the indicator series.}
-\item{availability}{A data frame summarising data availability per series.}
+\item{availability}{A data frame summarising data availability per
+series, from the series as supplied. See \code{\link[=nc_ragged_edge]{nc_ragged_edge()}}.}
 }
 }
 \description{
-Merges a quarterly target series with one or more higher-frequency indicator
-series into a single aligned dataset. Monthly indicators are aggregated to
-the quarterly frequency using the specified function (default: mean).
+Merges a quarterly or annual target series with one or more higher-frequency
+indicator series into a single aligned dataset. Indicators are aggregated to
+the frequency of the target using the specified function (default: mean).
 }
 \details{
+Periods after the last one in \code{target} are kept when at least one indicator
+has data for them, with \code{NA} for the target. These are the periods that
+\code{\link[=nc_bridge]{nc_bridge()}} can nowcast.
+
+The target must have one row per quarter or per year. An annual target is
+matched to calendar years. A target with a single row is taken to be
+quarterly.
+
 The default \code{agg_fun = mean} is appropriate for \strong{flow variables} measured
 as rates or indices (GDP growth, CPI). For stock variables (interest rates,
 exchange rates), pass \code{agg_fun = function(x, ...) tail(x, 1)} to take
 end-of-period values. For flow variables in levels (total sales), use
 \code{agg_fun = sum} -- but note that \code{sum} will understate the true quarterly
 total for partial quarters at the ragged edge (a warning is emitted).
+Observations are sorted by date first, and a period in which an indicator
+has no data is \code{NA} whatever the function.
 
 When a quarter has fewer than \code{freq_ratio} monthly observations (a partial
 quarter at the ragged edge), the aggregation proceeds on the available

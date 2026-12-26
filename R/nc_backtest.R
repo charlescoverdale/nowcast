@@ -16,6 +16,10 @@
 #' error from `predict.lm(..., interval = "prediction")`, accounting for
 #' both residual variance and coefficient estimation uncertainty.
 #'
+#' Periods whose target is not yet published cannot be evaluated and are left
+#' out of the results. Autoregressive lags are matched by date, so the period
+#' after a missing row has no first lag and is left out as well.
+#'
 #' @param formula A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
 #' @param data A data frame (or `nc_dataset`) with a `date` column.
 #' @param method Character. Currently only `"bridge"` is supported.
@@ -56,6 +60,11 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
                         start = 10L, window = c("expanding", "rolling"),
                         window_size = 20L, alpha = 0.05) {
   window <- match.arg(window)
+  method <- match.arg(method, "bridge")
+  validate_alpha(alpha)
+  validate_whole(ar_order, "ar_order")
+  validate_whole(start, "start", min = 1)
+  if (window == "rolling") validate_whole(window_size, "window_size", min = 1)
 
   if (inherits(data, "nc_dataset")) {
     data <- data$data
@@ -66,7 +75,13 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
     cli_abort("{.arg data} must have a {.field date} column.")
   }
 
-  data <- data[order(data$date), ]
+  validate_has_rows(data, "data")
+
+  dates <- as_period_dates(data$date, "data$date")
+  data <- data[order(dates), , drop = FALSE]
+  dates <- sort(dates)
+  if (ar_order > 0) validate_unique_dates(dates)
+  index <- period_index(dates)
   target_name <- as.character(formula[[2]])
   n <- nrow(data)
 
@@ -76,8 +91,13 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
 
   results <- vector("list", n - start)
   k <- 0L
+  ar_names <- ar_columns(ar_order)
+  work_formula <- add_ar_terms(formula, ar_names)
 
   for (i in (start + 1):n) {
+    # Nothing to compare the nowcast with
+    if (is.na(data[[target_name]][i])) next
+
     # Determine training window: periods 1 to i-1
     if (window == "expanding") {
       idx <- seq_len(i - 1)
@@ -89,20 +109,9 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
 
     # Build AR lags for training data
     train_fit <- train[, setdiff(names(train), "date"), drop = FALSE]
-    ar_names <- character(0)
-    work_formula <- formula
-    if (ar_order > 0) {
-      for (lag in seq_len(ar_order)) {
-        ar_col <- paste0(".ar_", lag)
-        ar_names <- c(ar_names, ar_col)
-        train_fit[[ar_col]] <- c(rep(NA_real_, lag),
-                                  train_fit[[target_name]][seq_len(nrow(train_fit) - lag)])
-      }
-      ar_terms <- paste(ar_names, collapse = " + ")
-      work_formula <- stats::as.formula(
-        paste(deparse(formula), "+", ar_terms),
-        env = environment(formula)
-      )
+    for (lag in seq_along(ar_names)) {
+      train_fit[[ar_names[lag]]] <- lag_by_period(train_fit[[target_name]],
+                                                  index[idx], lag)
     }
 
     # Complete cases check
@@ -118,19 +127,11 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
     if (any(is.na(newdata_row[, ind_vars, drop = FALSE]))) next
 
     # Add AR lags to newdata
-    if (ar_order > 0) {
-      for (lag in seq_len(ar_order)) {
-        ar_col <- paste0(".ar_", lag)
-        # Use target value from i-lag (which is in training data)
-        src_idx <- i - lag
-        if (src_idx >= 1) {
-          newdata_row[[ar_col]] <- data[[target_name]][src_idx]
-        } else {
-          newdata_row[[ar_col]] <- NA_real_
-        }
-      }
-      if (any(is.na(newdata_row[, ar_names, drop = FALSE]))) next
+    for (lag in seq_along(ar_names)) {
+      newdata_row[[ar_names[lag]]] <- lag_by_period(data[[target_name]], index,
+                                                    lag, at = index[i])
     }
+    if (any(is.na(newdata_row[, ar_names, drop = FALSE]))) next
 
     fit <- tryCatch(
       stats::lm(work_formula, data = train_fit[train_cc, , drop = FALSE]),
@@ -157,6 +158,11 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
       ci_lower = as.numeric(pred[, "lwr"]),
       ci_upper = as.numeric(pred[, "upr"])
     )
+  }
+
+  unpublished <- sum(is.na(data[[target_name]][(start + 1):n]))
+  if (unpublished > 0) {
+    cli_inform("Left out {unpublished} period{?s} with no published target.")
   }
 
   if (k == 0) {

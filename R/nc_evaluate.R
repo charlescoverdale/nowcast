@@ -3,6 +3,10 @@
 #' Compute standard forecast evaluation metrics: root mean squared error
 #' (RMSE), mean absolute error (MAE), and mean bias.
 #'
+#' Pairs with a missing value, such as a period whose target is not yet
+#' published, are left out and a message says how many. Infinite values are
+#' kept, so an infinite forecast gives an infinite RMSE.
+#'
 #' @param forecast Numeric vector of nowcast/forecast values.
 #' @param actual Numeric vector of realised values (same length as `forecast`).
 #'
@@ -18,10 +22,12 @@ nc_evaluate <- function(forecast, actual) {
     cli_abort("{.arg forecast} and {.arg actual} must have the same length.")
   }
 
-  # Remove pairs with NaN or Inf
-  valid <- is.finite(forecast) & is.finite(actual)
+  valid <- !is.na(forecast) & !is.na(actual)
   if (sum(valid) == 0) {
-    cli_abort("No finite forecast-actual pairs.")
+    cli_abort("No forecast-actual pairs without missing values.")
+  }
+  if (!all(valid)) {
+    cli_inform("Left out {sum(!valid)} pair{?s} with a missing value.")
   }
   forecast <- forecast[valid]
   actual <- actual[valid]
@@ -56,6 +62,9 @@ nc_evaluate <- function(forecast, actual) {
 #' benchmark it contains, the statistic is not asymptotically normal
 #' under the null and the test is undersized; see Clark and West (2007).
 #'
+#' Pairs where either error is missing, such as a period whose target is not
+#' yet published, are left out and a message says how many.
+#'
 #' @param e1 Numeric vector. Forecast errors from model 1.
 #' @param e2 Numeric vector. Forecast errors from model 2 (same length).
 #' @param alternative Character. `"two.sided"`, `"less"` (model 1 better),
@@ -68,7 +77,8 @@ nc_evaluate <- function(forecast, actual) {
 #'   `"bartlett"` (Bartlett weights `1 - k/h`).
 #'
 #' @return A list with components `statistic`, `p_value`, `alternative`,
-#'   `method`, `varestimator` (the estimator actually used), and `n`.
+#'   `method`, `varestimator` (the estimator actually used), and `n` (the
+#'   number of pairs used).
 #'
 #' @references
 #' Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
@@ -103,7 +113,16 @@ nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
     cli_abort("{.arg e1} and {.arg e2} must have the same length.")
   }
 
-  n <- length(e1)
+  validate_whole(h, "h", min = 1)
+  if (any(is.infinite(e1)) || any(is.infinite(e2))) {
+    cli_abort("{.arg e1} and {.arg e2} must not hold infinite values.")
+  }
+
+  complete <- !is.na(e1) & !is.na(e2)
+  n <- sum(complete)
+  if (n < length(e1)) {
+    cli_inform("Left out {length(e1) - n} pair{?s} with a missing value.")
+  }
   if (h >= n) {
     cli_abort("{.arg h} must be less than the number of observations ({n}).")
   }
@@ -115,12 +134,13 @@ nc_dm_test <- function(e1, e2, alternative = c("two.sided", "less", "greater"),
     d <- abs(e1) - abs(e2)
   }
 
-  d_bar <- mean(d)
+  d_bar <- mean(d, na.rm = TRUE)
 
   # Long-run variance of d from its first h - 1 autocovariances
   # (gamma[1] is the variance, gamma[k + 1] the lag-k autocovariance)
+  # Missing pairs stay in place so that lags are not shortened across them
   acf_obj <- stats::acf(d, lag.max = h - 1L, type = "covariance",
-                         plot = FALSE)
+                         plot = FALSE, na.action = stats::na.pass)
   gamma <- as.numeric(acf_obj$acf)
   lrv <- function(weights) {
     (gamma[1] + 2 * sum(weights * gamma[-1])) / n

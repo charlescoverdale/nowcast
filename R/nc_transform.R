@@ -11,6 +11,10 @@
 #' rates), use `fun = function(x, ...) tail(x, 1)` to take the
 #' end-of-period value.
 #'
+#' Observations are sorted by date first. A period with no data is `NA`
+#' whatever the function. For monthly or quarterly data, a message (a warning
+#' with `fun = sum`) names the periods with only part of their observations.
+#'
 #' @param data A data frame with columns `date` (Date) and `value` (numeric).
 #' @param to Character. Target frequency: `"quarterly"` or `"annual"`.
 #' @param fun Function used for aggregation (default [mean]).
@@ -32,23 +36,42 @@ nc_aggregate <- function(data, to = c("quarterly", "annual"),
   if (!all(c("date", "value") %in% names(data))) {
     cli_abort("{.arg data} must have columns {.field date} and {.field value}.")
   }
+  validate_has_rows(data, "data")
+  validate_date(data$date, "data$date")
+  validate_numeric(data$value, "data$value")
 
-  if (to == "quarterly") {
-    data$period <- to_quarter_date(data$date)
+  period <- if (to == "quarterly") to_quarter_date(data$date) else to_year_date(data$date)
+
+  # Observations a full period holds; NA where that is not fixed
+  freq <- detect_frequency(data$date)
+  full <- if (freq == "monthly") {
+    if (to == "quarterly") 3L else 12L
+  } else if (freq == "quarterly" && to == "annual") {
+    4L
   } else {
-    data$period <- to_year_date(data$date)
+    NA_integer_
+  }
+  n_obs <- tapply(!is.na(data$value), format(period), sum)
+  partial <- names(n_obs)[!is.na(full) & n_obs > 0 & n_obs < full]
+  if (length(partial) > 0) {
+    report_partial(
+      fun,
+      paste0("Some periods have fewer than ", full, " ", freq,
+             " observations (partial periods)."),
+      paste0("Starting: ", cli::ansi_collapse(partial, trunc = 5), ".")
+    )
   }
 
-  agg <- stats::aggregate(data$value, by = list(date = data$period),
-                          FUN = fun, na.rm = TRUE)
-  names(agg) <- c("date", "value")
-  agg[order(agg$date), ]
+  aggregate_periods(data$date, data$value, period, fun)
 }
 
 #' Stationarity Transformations
 #'
 #' Apply common transformations to make a time series stationary. Supports
 #' first differencing, log differencing (growth rates), and standardisation.
+#'
+#' For a data frame, differences are between consecutive periods. If a period
+#' is missing from the rows, the next difference is `NA` and a message says so.
 #'
 #' @param data A data frame with columns `date` and `value`, or a numeric
 #'   vector.
@@ -82,10 +105,24 @@ nc_transform <- function(data,
     cli_abort("{.arg data} must have columns {.field date} and {.field value}.")
   }
 
+  validate_has_rows(data, "data")
+
   data <- data[order(data$date), ]
   vals <- .transform_vec(data$value, method)
 
   if (method %in% c("diff", "log_diff")) {
+    # A difference across a missing period is not a one-period change
+    if (inherits(data$date, "Date") && !anyNA(data$date)) {
+      across_gap <- diff(period_index(data$date)) > 1
+      if (any(across_gap)) {
+        vals[across_gap] <- NA
+        after_gap <- format(data$date[-1][across_gap])
+        cli_inform(c(
+          "i" = "Some periods are missing from {.arg data}, so the difference after each gap is NA.",
+          "i" = "NA at: {cli::ansi_collapse(after_gap, trunc = 5)}."
+        ))
+      }
+    }
     data.frame(date = data$date[-1], value = vals)
   } else {
     data.frame(date = data$date, value = vals)

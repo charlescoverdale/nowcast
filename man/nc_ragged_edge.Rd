@@ -10,12 +10,25 @@ nc_ragged_edge(data)
 \item{data}{An \code{nc_dataset} object, or a data frame with a \code{date} column.}
 }
 \value{
-A data frame with columns \code{series}, \code{first_date}, \code{last_date},
-\code{n_obs}, and \code{n_missing}.
+A data frame with columns:
+\describe{
+\item{series}{Name of the series.}
+\item{first_date, last_date}{First and last date with a value.}
+\item{n_obs}{Number of values.}
+\item{n_missing}{For a data frame, rows without a value. For an
+\code{nc_dataset}, gaps in the aligned periods: quarters (or years) without
+a value for the target, and months without a value for an indicator.
+Indicators that are not monthly or more frequent are counted in
+quarters (or years) too.}
+}
 }
 \description{
 Shows which series have data through which date, highlighting the ragged
 edge where indicators have different publication lags.
+}
+\details{
+For an \code{nc_dataset} the dates come from the series given to \code{\link[=nc_align]{nc_align()}},
+before aggregation, so a monthly indicator is reported to the month.
 }
 \examples{
 target <- data.frame(

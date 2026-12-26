@@ -147,8 +147,9 @@ test_that("nc_align handles indicators extending beyond target period", {
   )
   ds <- nc_align(target, ind = ind)
 
-  # Should still have 4 rows (target quarters only)
-  expect_equal(nrow(ds$data), 4)
+  # The quarter after the last target is kept, with no target
+  expect_equal(nrow(ds$data), 5)
+  expect_equal(ds$data$target, c(1, 2, 3, 4, NA))
   expect_true(all(!is.na(ds$data$ind)))
 })
 
