@@ -1,0 +1,8 @@
+"Specification","RMSE","MAE","Bias","ex2020"
+"Historical mean",1.586,0.661,-0.085,0.457
+"AR(1), no indicators",2.425,0.86,-0.281,0.493
+"Bridge, four indicators and AR(1)",0.586,0.402,0.019,0.436
+"Bridge, four indicators, no AR term",0.658,0.431,0.04,0.457
+"Bridge, retail and industrial production",0.85,0.453,0.004,0.447
+"Bridge, payrolls and sentiment",0.835,0.505,-0.042,0.454
+"Bridge, averaging monthly growth rates",0.95,0.509,0.025,0.448

@@ -1,0 +1,394 @@
+---
+title: "nowcast"
+subtitle: "Bridge-equation nowcasting and real-time evaluation in R"
+author: "Charles Coverdale"
+institute: "London, United Kingdom"
+date: "2026-12-26"
+date-format: "MMMM YYYY"
+format:
+  beamer:
+    aspectratio: 169
+    fontsize: 11pt
+    navigation: empty
+    theme: default
+    colortheme: default
+    fonttheme: default
+    pdf-engine: xelatex
+    include-in-header: header.tex
+    slide-level: 2
+    keep-tex: false
+    fig-align: center
+    classoption:
+      - t
+---
+
+
+## The question
+
+\vspace{1.5em}
+
+\begin{center}
+\Large\bfseries\color{econblue}
+How do we nowcast quarterly GDP from monthly indicators\\[0.1em]
+in a single reproducible R workflow?
+\end{center}
+
+\vspace{1em}
+
+\begin{center}
+\normalsize\itshape
+Alignment, bridge estimation, backtesting, one consistent interface.
+\end{center}
+
+::: notes
+Open with the question, not the package. The problem: nowcasting is
+standard at every central bank but the R ecosystem covers it
+piecemeal. We need a single interface that handles alignment,
+estimation, and evaluation end-to-end.
+:::
+
+
+## Why it matters
+
+- US GDP is first published about **four weeks after the quarter ends**
+- Payrolls, retail sales, and industrial production arrive **month by month**
+- A nowcast turns that flow into an estimate of the quarterly figure
+- Central banks, finance ministries, and international organisations use such estimates
+
+::: notes
+Set up the problem: the target is quarterly and late, the indicators are
+monthly and early. 45 seconds.
+:::
+
+
+
+## What is already out there
+
+- **`bridgr`**: bridge and MIDAS-style equations; forecasts the missing months of an indicator
+- **`midasr`**: mixed-data-sampling regressions, with recursive and rolling forecasts\footnote{\scriptsize Ghysels, Kvedaras \& Zemlys (2016), \textit{Mixed Frequency Data Sampling Regression Models: the R Package midasr}, Journal of Statistical Software 72(4).}
+- **`dfms`**: dynamic factor models, monthly and quarterly data together
+- **`forecast`**: a Diebold-Mariano test, which `nowcast` matches
+
+\vspace{0.5em}
+
+What `nowcast` adds: **a short path from raw series to an evaluated bridge equation, in one small package**.
+
+::: notes
+Respect the existing packages. bridgr does more at the ragged edge, since it
+forecasts missing months. nowcast joins alignment, backtest, and test.
+45 seconds.
+:::
+
+
+
+## What nowcast offers
+
+1. **Coverage**: alignment, bridge estimation, backtests, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction
+2. **Interface**: ten exported functions share the `nc_` prefix and take plain data frames
+3. **Few dependencies**: pure R, `cli` is the only import beyond base R, deterministic results, no bundled data
+
+\vspace{0.5em}
+
+These slides describe development version 0.1.1.9000, which corrects errors in the CRAN release, 0.1.1.
+
+::: notes
+On CRAN, but the release there drops the quarter being nowcast. Use the
+development version from GitHub until the next release. 45 seconds.
+:::
+
+
+
+## Alignment: the ragged edge
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.65\textheight,width=\textwidth,keepaspectratio]{figures/fig1_ragged_edge.pdf}
+\end{center}
+
+\vspace{-0.4em}
+
+{\footnotesize\itshape Months available for four US indicators when the data were downloaded in April 2026.}
+```
+
+::: notes
+Retail sales and sentiment stop a month before payrolls and industrial
+production. nc_align() keeps the unfinished quarter and says it is
+incomplete. 25 seconds.
+:::
+
+
+
+## Average first, then take growth rates
+
+GDP growth compares one quarter's **average level** with the last. Indicators should be treated the same way.
+
+\vspace{0.5em}
+
+US retail sales, second quarter of 2020:
+
+- Growth of the quarterly average: **$-7.0$ per cent**
+- Average of the three monthly growth rates: **$+3.4$ per cent**
+
+\vspace{0.5em}
+
+Averaging monthly growth rates only compares June with March, and ignores the path in between.
+
+```r
+growth <- function(x) nc_transform(nc_aggregate(x), "log_diff")
+```
+
+::: notes
+The April version of this talk got this wrong and averaged monthly growth
+rates. The two orders can differ in sign. 60 seconds.
+:::
+
+
+
+## Backtest: expanding and rolling windows
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.65\textheight,width=\textwidth,keepaspectratio]{figures/fig3_window.pdf}
+\end{center}
+
+\vspace{-0.4em}
+
+{\footnotesize\itshape Nowcast errors. The rolling window (40 quarters) has an RMSE of 1.80, against 0.59 for the expanding window.}
+```
+
+::: notes
+The gap is the second quarter of 2020. The rolling window began in 2010,
+after the last recession, and gave a nowcast of minus 21 per cent. Without
+2020 the two are close, at 0.49 and 0.44. 45 seconds.
+:::
+
+
+
+## Diebold-Mariano: does the order of averaging matter?
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.65\textheight,width=\textwidth,keepaspectratio]{figures/fig5_dm.pdf}
+\end{center}
+
+\vspace{-0.4em}
+
+{\footnotesize\itshape Root-mean-squared error in percentage points, with Diebold-Mariano statistics and two-sided p-values.}
+```
+
+::: notes
+The error falls from 0.95 to 0.59, but nearly all of that is 2020, so the
+test does not reject equal accuracy. The test needs models that are not
+nested, which these are not. 45 seconds.
+:::
+
+
+
+## Central formulas
+
+\vspace{0.3em}
+
+\textbf{Bridge equation with AR($p$)} ($x_{j,t}$ is the growth of the quarterly average):
+\begin{equation}
+y_t = \alpha + \sum_{j=1}^{J} \beta_j x_{j,t}
+     + \sum_{k=1}^{p} \rho_k y_{t-k} + \varepsilon_t
+\end{equation}
+
+\textbf{Diebold-Mariano statistic} with loss differential $d_t$:
+\begin{equation}
+\mathrm{DM} = \bar{d} / \sqrt{V}
+\end{equation}
+
+\textbf{Harvey-Leybourne-Newbold correction} (horizon $h$, sample $n$):
+\begin{equation}
+\mathrm{DM}^{*} = \mathrm{DM} \cdot
+  \sqrt{\frac{n + 1 - 2h + h(h-1)/n}{n}}
+\end{equation}
+
+::: notes
+Three equations. Do not read them aloud. The HLN correction brings the
+size of the test closer to nominal in small samples. 45 seconds.
+:::
+
+
+
+## Package at a glance
+
+::: columns
+::: {.column width="58%"}
+
+Function families:
+
+- **Alignment**: `nc_align()`, `nc_ragged_edge()`, `nc_aggregate()`, `nc_transform()`
+- **Estimation**: `nc_bridge()` with optional AR term
+- **Backtesting**: `nc_backtest()`, expanding or rolling window
+- **Evaluation**: `nc_evaluate()`, RMSE, MAE, and bias
+- **Testing**: `nc_dm_test()`, HLN-corrected
+- **Dispatchers**: `nc_compute()`, `nc_available()`
+
+Deps: `cli`, `grDevices`, `graphics`, `stats`. R $\geq$ 4.1.0.
+
+:::
+::: {.column width="40%"}
+
+\begin{block}{Classes}
+\texttt{nowcast\_result} and \texttt{nowcast\_backtest}
+
+with \texttt{print()}, \texttt{summary()}, \texttt{plot()}
+\end{block}
+
+:::
+:::
+
+::: notes
+Left lists the functions. Right gives the two classes. 30 seconds.
+:::
+
+
+
+## Minimal working example
+
+```r
+growth  <- function(x) nc_transform(nc_aggregate(x), "log_diff")
+aligned <- nc_align(nc_transform(gdp, "log_diff"),
+                    retail = growth(retail), indpro = growth(indpro),
+                    payrolls = growth(payrolls))
+
+nc_bridge(target ~ retail + indpro + payrolls, data = aligned)
+#> i Nowcast for 2026-01-01. The last published target is 2025-10-01.
+
+backtest <- nc_backtest(target ~ retail + indpro + payrolls,
+                        data = aligned, start = 40)
+backtest$metrics  # RMSE, MAE, bias
+```
+
+\footnotesize
+The nowcast is for the first quarter that GDP has not reached.
+
+::: notes
+Align, fit, backtest, read the metrics. 60 seconds.
+:::
+
+
+
+## US GDP nowcasting, 2012 to 2025
+
+**Data.** US real GDP from FRED (`GDPC1`). Four monthly indicators: retail sales (`RSAFS`), industrial production (`INDPRO`), nonfarm payrolls (`PAYEMS`), consumer sentiment (`UMCSENT`). 56 quarters evaluated.
+
+**Question.** *Can a four-indicator bridge equation track US GDP growth, in 2020 and in ordinary quarters?*
+
+**Limits.** The data are the revised figures of April 2026, and each nowcast uses all three months of every indicator. A nowcast made during the quarter has less to go on.
+
+::: notes
+Setup only. Name the series, the window, and the two features that make this
+easier than real time. 45 seconds.
+:::
+
+
+
+## US GDP nowcast, 2012 to 2025
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.68\textheight,width=\textwidth,keepaspectratio]{figures/hero_figure.pdf}
+\end{center}
+
+\vspace{-0.4em}
+
+{\footnotesize\itshape Expanding-window nowcast of US real GDP growth. RMSE 0.59 points over all quarters and 0.44 without 2020.}
+```
+
+::: notes
+The main slide. The nowcast follows the collapse and rebound of 2020. It was
+2.7 points short in the second quarter. In ordinary quarters the link is
+much looser. 90 seconds.
+:::
+
+
+
+## Most of the gain is 2020
+
+| | RMSE, all 56 quarters | RMSE without 2020 |
+|:--|--:|--:|
+| Historical mean | 1.59 | 0.46 |
+| AR(1), no indicators | 2.43 | 0.49 |
+| **Bridge, four indicators** | **0.59** | **0.44** |
+| Bridge, averaging monthly growth rates | 0.95 | 0.45 |
+
+\vspace{0.5em}
+
+In ordinary quarters the bridge equation beats the historical mean by about 5 per cent.
+
+::: notes
+Say this plainly. The indicators earn their keep in a crisis. Outside it,
+the historical mean is hard to beat. 60 seconds.
+:::
+
+
+
+## Which indicators carry the signal?
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.65\textheight,width=\textwidth,keepaspectratio]{figures/fig4_coefficients.pdf}
+\end{center}
+
+\vspace{-0.4em}
+
+{\footnotesize\itshape Coefficients with 95 per cent confidence intervals, fitted to 95 quarters. Payrolls have the largest coefficient.}
+```
+
+::: notes
+Payrolls lead, at 0.42. Industrial production and retail sales follow at
+0.16 and 0.15. Sentiment is not distinguishable from zero. 45 seconds.
+:::
+
+
+
+## What nowcast does not do
+
+- **Bridge equations only**: no MIDAS regressions or dynamic factor models
+- **No forecasts of missing months**: an incomplete quarter is averaged over the months it has
+- **Revised data**: real-time evaluation needs the figures as they stood at each date, supplied by the user
+- **No data downloads**: use `fredr`, `readecb`, or `ons`
+- **Classical standard errors**: intervals assume independent errors of constant variance
+
+::: notes
+Name each limit. For missing months, bridgr has a method. 45 seconds.
+:::
+
+
+
+## Contact, code, paper
+
+::: columns
+::: {.column width="62%"}
+
+```{=latex}
+{\large\bfseries Charles Coverdale\par}
+\vspace{0.5em}
+\texttt{charles.f.coverdale@gmail.com}\\
+\texttt{github.com/charlescoverdale/nowcast}\\
+\texttt{charlescoverdale.github.io/publications}
+\vspace{0.9em}
+
+\textbf{Acknowledgements.} Data: FRED, Federal Reserve Bank of St.\ Louis. Consumer sentiment: Surveys of Consumers, University of Michigan (copyright). Thanks to the CRAN team.
+```
+
+:::
+::: {.column width="35%"}
+
+\begin{center}
+\includegraphics[width=0.85\linewidth]{figures/qrcode_paper.png}
+
+\vspace{0.3em}
+
+{\footnotesize\itshape Scan for the code}
+\end{center}
+
+:::
+:::
+
+::: notes
+Name, email, GitHub. Point at the QR code. Open for questions.
+:::

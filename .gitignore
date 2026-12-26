@@ -9,3 +9,7 @@ paper/**/*.blg
 paper/**/*.fls
 paper/**/*.fdb_latexmk
 paper/**/*.synctex.gz
+# The paper and slides are kept with their figures
+!paper/**/*.pdf
+# Under copyright: make_figures.R downloads it
+paper/data/UMCSENT.csv
