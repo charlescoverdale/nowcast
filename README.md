@@ -4,6 +4,8 @@
 
 **nowcast** is an R package for economic nowcasting. It estimates the current state of a macroeconomic variable (like GDP) before the official data are released, using higher-frequency indicators that are available sooner.
 
+A [working paper](https://charlescoverdale.github.io/publications/nowcast/) describes the package and applies it to US GDP growth.
+
 ## Installation
 
 ```r
