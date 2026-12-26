@@ -74,7 +74,7 @@
 </h2>
 <p>GDP is published with a lag, typically 6 to 8 weeks after the quarter ends. But monthly indicators like retail sales, industrial production, and labour market data arrive much sooner. Nowcasting uses these higher-frequency series to estimate GDP growth in real time, before the official number appears.</p>
 <p>The core challenge is the <strong>ragged edge</strong>: different indicators have different publication lags. Retail sales might be available through February, industrial production only through January, and employment through December, all at the same calendar date. A nowcasting model must handle this jagged pattern of data availability.</p>
-<p><strong>nowcast</strong> aligns mixed-frequency data, estimates bridge equations (the standard model at most central banks), and evaluates nowcast performance through pseudo-real-time backtesting.</p>
+<p><strong>nowcast</strong> aligns mixed-frequency data, estimates bridge equations (a traditional nowcasting tool in policy institutions), and evaluates nowcast performance through pseudo-real-time backtesting.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -338,7 +338,7 @@
 <div class="section level3">
 <h3 id="bridge-equations">Bridge equations<a class="anchor" aria-label="anchor" href="#bridge-equations"></a>
 </h3>
-<p>Bridge equations are the most widely used nowcasting method. They were developed at the ECB (Runstler and Sedillot 2003, Baffigi et al. 2004) and remain the standard model at most central banks and treasuries. The idea is simple: aggregate monthly indicators to the quarterly frequency, then regress the quarterly target on those aggregated indicators.</p>
+<p>Bridge equations are a traditional nowcasting tool in policy institutions (Banbura et al. 2013); Runstler and Sedillot (2003) and Baffigi et al. (2004) apply them to euro area GDP. The idea is simple: aggregate monthly indicators to the quarterly frequency, then regress the quarterly target on those aggregated indicators.</p>
 <p>Following standard practice, <code><a href="reference/nc_bridge.html">nc_bridge()</a></code> includes an autoregressive term by default (<code>ar_order = 1</code>) to capture GDP momentum. The model is:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>ϕ</mi><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>β</mi><mi>i</mi></msub><msub><mover><mi>x</mi><mo accent="true">‾</mo></mover><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">y_t = \alpha + \phi y_{t-1} + \sum_i \beta_i \bar{x}_{i,t} + \varepsilon_t</annotation></semantics></math></p>
 <p>where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>x</mi><mo accent="true">‾</mo></mover><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">\bar{x}_{i,t}</annotation></semantics></math> is the within-quarter mean of monthly indicator <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</p>

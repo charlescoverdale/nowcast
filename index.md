@@ -57,9 +57,9 @@ February, industrial production only through January, and employment
 through December, all at the same calendar date. A nowcasting model must
 handle this jagged pattern of data availability.
 
-**nowcast** aligns mixed-frequency data, estimates bridge equations (the
-standard model at most central banks), and evaluates nowcast performance
-through pseudo-real-time backtesting.
+**nowcast** aligns mixed-frequency data, estimates bridge equations (a
+traditional nowcasting tool in policy institutions), and evaluates
+nowcast performance through pseudo-real-time backtesting.
 
 ------------------------------------------------------------------------
 
@@ -215,11 +215,11 @@ plot(bt)
 
 ### Bridge equations
 
-Bridge equations are the most widely used nowcasting method. They were
-developed at the ECB (Runstler and Sedillot 2003, Baffigi et al. 2004)
-and remain the standard model at most central banks and treasuries. The
-idea is simple: aggregate monthly indicators to the quarterly frequency,
-then regress the quarterly target on those aggregated indicators.
+Bridge equations are a traditional nowcasting tool in policy
+institutions (Banbura et al. 2013); Runstler and Sedillot (2003) and
+Baffigi et al. (2004) apply them to euro area GDP. The idea is simple:
+aggregate monthly indicators to the quarterly frequency, then regress
+the quarterly target on those aggregated indicators.
 
 Following standard practice,
 [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)

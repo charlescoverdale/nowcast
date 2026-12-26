@@ -145,6 +145,15 @@ which rows and terms those were.
 
 - `forecast` added to Suggests for the cross-check tests.
 
+### Corrected claims about sources
+
+- The README and the help for
+  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  no longer say that bridge equations are the most widely used method or
+  the standard one at most central banks. Banbura et al. (2013) call
+  them traditional tools used in policy institutions, and that is what
+  the help now says.
+
 ## nowcast 0.1.1
 
 CRAN release: 2026-12-12
