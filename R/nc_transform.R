@@ -5,11 +5,16 @@
 #' or last observation.
 #'
 #' The default aggregation function is [mean], which is appropriate for
-#' **flow variables** measured as rates or indices (e.g. GDP growth, CPI).
+#' **flow variables** measured as rates or indices (e.g. industrial production,
+#' CPI).
 #' For flow variables measured in levels (e.g. total retail sales), use
 #' `fun = sum`. For **stock variables** (e.g. interest rates, exchange
 #' rates), use `fun = function(x, ...) tail(x, 1)` to take the
 #' end-of-period value.
+#'
+#' For a growth rate, aggregate the levels first and then use
+#' [nc_transform()]. The mean of monthly growth rates is not the growth of the
+#' quarterly average; see [nc_align()].
 #'
 #' Observations are sorted by date first. A period with no data is `NA`
 #' whatever the function. For monthly or quarterly data, a message (a warning

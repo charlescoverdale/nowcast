@@ -49,6 +49,12 @@ detect_frequency <- function(dates) {
   return("annual")
 }
 
+# Observations of a series in a full target period of `months` months
+obs_per_period <- function(freq, months) {
+  every <- switch(freq, quarterly = 3L, `semi-annual` = 6L, annual = 12L, 1L)
+  max(1L, months %/% every)
+}
+
 month_number <- function(dates) {
   12L * as.integer(format(dates, "%Y")) + as.integer(format(dates, "%m"))
 }

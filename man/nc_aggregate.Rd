@@ -23,11 +23,16 @@ or last observation.
 }
 \details{
 The default aggregation function is \link{mean}, which is appropriate for
-\strong{flow variables} measured as rates or indices (e.g. GDP growth, CPI).
+\strong{flow variables} measured as rates or indices (e.g. industrial production,
+CPI).
 For flow variables measured in levels (e.g. total retail sales), use
 \code{fun = sum}. For \strong{stock variables} (e.g. interest rates, exchange
 rates), use \code{fun = function(x, ...) tail(x, 1)} to take the
 end-of-period value.
+
+For a growth rate, aggregate the levels first and then use
+\code{\link[=nc_transform]{nc_transform()}}. The mean of monthly growth rates is not the growth of the
+quarterly average; see \code{\link[=nc_align]{nc_align()}}.
 
 Observations are sorted by date first. A period with no data is \code{NA}
 whatever the function. For monthly or quarterly data, a message (a warning

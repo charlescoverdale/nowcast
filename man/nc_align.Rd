@@ -16,8 +16,8 @@ are assigned.}
 
 \item{freq_ratio}{Integer. The number of high-frequency observations per
 low-frequency period, used to detect partial periods. The default
-(\code{NULL}) is 3 for a quarterly target and 12 for an annual one, as for
-monthly indicators.}
+(\code{NULL}) follows the frequency of each indicator: for monthly data, 3 with
+a quarterly target and 12 with an annual one.}
 
 \item{agg_fun}{Function used to aggregate indicators to the target frequency
 (default \link{mean}).}
@@ -50,13 +50,21 @@ matched to calendar years. A target with a single row is taken to be
 quarterly.
 
 The default \code{agg_fun = mean} is appropriate for \strong{flow variables} measured
-as rates or indices (GDP growth, CPI). For stock variables (interest rates,
-exchange rates), pass \code{agg_fun = function(x, ...) tail(x, 1)} to take
-end-of-period values. For flow variables in levels (total sales), use
+as rates or indices (industrial production, CPI). For stock variables
+(interest rates, exchange rates), pass
+\code{agg_fun = function(x, ...) tail(x, 1)} to take end-of-period values. For flow variables in levels (total sales), use
 \code{agg_fun = sum} -- but note that \code{sum} will understate the true quarterly
 total for partial quarters at the ragged edge (a warning is emitted).
 Observations are sorted by date first, and a period in which an indicator
 has no data is \code{NA} whatever the function.
+
+Average the levels of an indicator \strong{before} taking growth rates. GDP
+growth compares one quarter's average level with the last, and the mean of
+three monthly growth rates does not: it is a third of the change from the
+last month of one quarter to the last month of the next. The two can differ
+in sign when a series falls and recovers within a quarter. Use
+\code{\link[=nc_aggregate]{nc_aggregate()}} on the levels, then \code{\link[=nc_transform]{nc_transform()}}, and give the
+resulting quarterly series to \code{nc_align()}, as in the second example.
 
 When a quarter has fewer than \code{freq_ratio} monthly observations (a partial
 quarter at the ragged edge), the aggregation proceeds on the available
@@ -67,12 +75,20 @@ for each indicator.
 \examples{
 # Create synthetic quarterly target and monthly indicators
 target <- data.frame(
-  date = as.Date(paste0(2020:2023, "-01-01")),
-  value = c(0.5, -0.3, 0.8, 0.2)
+  date = seq(as.Date("2020-01-01"), by = "quarter", length.out = 16),
+  value = rnorm(16, 0.5, 0.4)
 )
 ind1 <- data.frame(
   date = seq(as.Date("2020-01-01"), as.Date("2023-12-01"), by = "month"),
   value = rnorm(48)
 )
 aligned <- nc_align(target, indicator1 = ind1)
+
+# From monthly levels: average to quarters first, then take growth rates
+sales <- data.frame(
+  date = seq(as.Date("2019-10-01"), as.Date("2023-12-01"), by = "month"),
+  value = 100 * exp(cumsum(rnorm(51, 0.003, 0.01)))
+)
+sales_growth <- nc_transform(nc_aggregate(sales), "log_diff")
+nc_align(target, sales = sales_growth)
 }

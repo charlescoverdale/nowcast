@@ -13,13 +13,21 @@
 #' quarterly.
 #'
 #' The default `agg_fun = mean` is appropriate for **flow variables** measured
-#' as rates or indices (GDP growth, CPI). For stock variables (interest rates,
-#' exchange rates), pass `agg_fun = function(x, ...) tail(x, 1)` to take
-#' end-of-period values. For flow variables in levels (total sales), use
+#' as rates or indices (industrial production, CPI). For stock variables
+#' (interest rates, exchange rates), pass
+#' `agg_fun = function(x, ...) tail(x, 1)` to take end-of-period values. For flow variables in levels (total sales), use
 #' `agg_fun = sum` -- but note that `sum` will understate the true quarterly
 #' total for partial quarters at the ragged edge (a warning is emitted).
 #' Observations are sorted by date first, and a period in which an indicator
 #' has no data is `NA` whatever the function.
+#'
+#' Average the levels of an indicator **before** taking growth rates. GDP
+#' growth compares one quarter's average level with the last, and the mean of
+#' three monthly growth rates does not: it is a third of the change from the
+#' last month of one quarter to the last month of the next. The two can differ
+#' in sign when a series falls and recovers within a quarter. Use
+#' [nc_aggregate()] on the levels, then [nc_transform()], and give the
+#' resulting quarterly series to `nc_align()`, as in the second example.
 #'
 #' When a quarter has fewer than `freq_ratio` monthly observations (a partial
 #' quarter at the ragged edge), the aggregation proceeds on the available
@@ -34,8 +42,8 @@
 #'   are assigned.
 #' @param freq_ratio Integer. The number of high-frequency observations per
 #'   low-frequency period, used to detect partial periods. The default
-#'   (`NULL`) is 3 for a quarterly target and 12 for an annual one, as for
-#'   monthly indicators.
+#'   (`NULL`) follows the frequency of each indicator: for monthly data, 3 with
+#'   a quarterly target and 12 with an annual one.
 #' @param agg_fun Function used to aggregate indicators to the target frequency
 #'   (default [mean]).
 #'
@@ -55,14 +63,22 @@
 #' @examples
 #' # Create synthetic quarterly target and monthly indicators
 #' target <- data.frame(
-#'   date = as.Date(paste0(2020:2023, "-01-01")),
-#'   value = c(0.5, -0.3, 0.8, 0.2)
+#'   date = seq(as.Date("2020-01-01"), by = "quarter", length.out = 16),
+#'   value = rnorm(16, 0.5, 0.4)
 #' )
 #' ind1 <- data.frame(
 #'   date = seq(as.Date("2020-01-01"), as.Date("2023-12-01"), by = "month"),
 #'   value = rnorm(48)
 #' )
 #' aligned <- nc_align(target, indicator1 = ind1)
+#'
+#' # From monthly levels: average to quarters first, then take growth rates
+#' sales <- data.frame(
+#'   date = seq(as.Date("2019-10-01"), as.Date("2023-12-01"), by = "month"),
+#'   value = 100 * exp(cumsum(rnorm(51, 0.003, 0.01)))
+#' )
+#' sales_growth <- nc_transform(nc_aggregate(sales), "log_diff")
+#' nc_align(target, sales = sales_growth)
 nc_align <- function(target, ..., freq_ratio = NULL,
                      agg_fun = mean) {
   validate_data_frame(target, "target")
@@ -117,7 +133,12 @@ nc_align <- function(target, ..., freq_ratio = NULL,
   to_period <- if (is_annual) to_year_date else to_quarter_date
   period_name <- if (is_annual) "year" else "quarter"
   months_per_period <- if (is_annual) 12L else 3L
-  if (is.null(freq_ratio)) freq_ratio <- months_per_period
+  # Observations in a full period, for each indicator
+  full_period <- if (is.null(freq_ratio)) {
+    vapply(ind_freqs, obs_per_period, integer(1), months = months_per_period)
+  } else {
+    rep(freq_ratio, length(indicators))
+  }
 
   target <- target[!is.na(target$date), , drop = FALSE]
   target_period <- to_period(target$date)
@@ -143,9 +164,10 @@ nc_align <- function(target, ..., freq_ratio = NULL,
   merged$target <- target$value[match(merged$date, target_period)]
 
   # Aggregate each indicator to the target frequency
-  has_partial <- FALSE
-  for (nm in ind_names) {
-    ind <- indicators[[nm]]
+  partial <- logical(length(indicators))
+  for (i in seq_along(indicators)) {
+    nm <- ind_names[i]
+    ind <- indicators[[i]]
 
     # Count observations per period (for partial-period detection)
     obs_count <- stats::aggregate(
@@ -154,9 +176,7 @@ nc_align <- function(target, ..., freq_ratio = NULL,
     names(obs_count) <- c("date", paste0(nm, "_n_months"))
 
     # Check for partial periods
-    if (any(obs_count[[2]] < freq_ratio & obs_count[[2]] > 0)) {
-      has_partial <- TRUE
-    }
+    partial[i] <- any(obs_count[[2]] < full_period[i] & obs_count[[2]] > 0)
 
     agg <- aggregate_periods(ind$date, ind$value, ind$period, agg_fun)
     names(agg) <- c("date", nm)
@@ -164,11 +184,13 @@ nc_align <- function(target, ..., freq_ratio = NULL,
     merged <- merge(merged, obs_count, by = "date", all.x = TRUE)
   }
 
-  if (has_partial) {
+  if (any(partial)) {
+    first <- which(partial)[1]
+    freq_label <- if (ind_freqs[first] == "quarterly") "quarterly" else "monthly"
     report_partial(
       agg_fun,
-      paste0("Some ", period_name, "s have fewer than ", freq_ratio,
-             " monthly observations (partial ", period_name, ")."),
+      paste0("Some ", period_name, "s have fewer than ", full_period[first], " ",
+             freq_label, " observations (partial ", period_name, ")."),
       "Check `*_n_months` columns in the output data."
     )
   }

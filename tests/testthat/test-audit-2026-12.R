@@ -437,3 +437,37 @@ test_that("arguments that were ignored or misread now stop", {
   expect_error(nc_bridge(y ~ x, d, ar_order = 1.5), "whole number")
   expect_error(nc_dm_test(rnorm(20), rnorm(20), h = 2.5), "whole number")
 })
+
+# --- Quarterly indicators --------------------------------------------------
+
+test_that("nc_align() does not call a quarterly indicator partial", {
+  expect_no_message(al <- nc_align(quarterly(1:4), x = quarterly(5:8)))
+  expect_equal(al$data$x, 5:8)
+
+  # A monthly one beside it is still checked against three months
+  expect_message(
+    nc_align(quarterly(1:4), x = quarterly(5:8), m = monthly(rnorm(11))),
+    "fewer than 3 monthly.*partial quarter"
+  )
+
+  # With an annual target, a full year is four quarters or twelve months
+  ann <- data.frame(date = as.Date(c("2020-01-01", "2021-01-01")), value = 1:2)
+  expect_no_message(nc_align(ann, x = quarterly(1:8)))
+  expect_message(nc_align(ann, x = quarterly(1:7)),
+                 "fewer than 4 quarterly.*partial year")
+
+  # A value given for freq_ratio is used as it is
+  expect_message(nc_align(quarterly(1:4), x = quarterly(5:8), freq_ratio = 3),
+                 "partial quarter")
+})
+
+test_that("levels averaged before growth give the growth of quarterly averages", {
+  sales <- monthly(c(100, 100, 100, 60, 80, 110))
+  by_quarter <- nc_transform(nc_aggregate(sales), "log_diff")
+  expect_equal(by_quarter$value, 100 * log(250 / 300))
+
+  # The mean of monthly growth rates has the other sign
+  growth <- nc_transform(sales, "log_diff")
+  expect_equal(suppressMessages(nc_aggregate(growth))$value[2],
+               100 * log(110 / 100) / 3)
+})

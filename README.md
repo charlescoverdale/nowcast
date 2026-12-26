@@ -40,15 +40,15 @@ The core challenge is the **ragged edge**: different indicators have different p
 | Feature | **nowcast** | **bridgr** | **midasr** | **dfms** |
 |---|---|---|---|---|
 | Bridge equations | Yes (with AR terms) | Yes | No | No |
-| Mixed-frequency alignment | Yes | No | No | Yes |
+| Mixed-frequency alignment | Yes | Yes | Yes | Yes |
 | Ragged-edge diagnostics | Yes | No | No | Yes |
 | Pseudo-real-time backtest | Yes | No | Yes (rolling) | No |
 | Diebold-Mariano test | Yes (HLN corrected) | No | No | No |
-| MIDAS | No | No | Yes | No |
+| MIDAS | No | Yes (MIDAS-style) | Yes | No |
 | Dynamic factor models | No | No | No | Yes |
 | Dependencies | 1 (cli) | 8+ (tidyverse) | 6+ | 3 |
 
-**nowcast** provides bridge equations with integrated evaluation in a lightweight package. `bridgr` does bridge equations within the tidyverse ecosystem. `midasr` is a mature MIDAS implementation. `dfms` is a high-quality DFM package with a C++ backend. **nowcast** focuses on the evaluation side: pseudo-real-time backtesting and the HLN-corrected Diebold-Mariano test let you compare nowcasting specifications on the same data.
+**nowcast** provides bridge equations with integrated evaluation in a lightweight package. `bridgr` also does bridge equations, and forecasts the missing months of an indicator, which **nowcast** does not. `midasr` is a mature MIDAS implementation. `dfms` is a high-quality DFM package with a C++ backend. **nowcast** focuses on the evaluation side: pseudo-real-time backtesting and the HLN-corrected Diebold-Mariano test let you compare nowcasting specifications on the same data.
 
 ---
 
@@ -91,6 +91,13 @@ nc_ragged_edge(aligned)
 #> 1 target 2015-01-01 2024-07-01    39         1
 #> 2 retail 2015-01-01 2024-12-01   120         0
 #> 3     ip 2015-01-01 2024-10-01   118         2
+```
+
+The indicators above are already growth rates. If yours are levels, average them to quarters first and then take growth rates. The mean of three monthly growth rates is not the growth of the quarterly average, and the two can differ in sign.
+
+```r
+retail_growth <- nc_transform(nc_aggregate(retail_levels), "log_diff")
+aligned <- nc_align(gdp_growth, retail = retail_growth)
 ```
 
 ### 2. Estimate a bridge equation
