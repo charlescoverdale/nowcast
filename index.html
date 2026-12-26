@@ -98,8 +98,8 @@
 <tr>
 <td>Mixed-frequency alignment</td>
 <td>Yes</td>
-<td>No</td>
-<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -126,7 +126,7 @@
 <tr>
 <td>MIDAS</td>
 <td>No</td>
-<td>No</td>
+<td>Yes (MIDAS-style)</td>
 <td>Yes</td>
 <td>No</td>
 </tr>
@@ -146,7 +146,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>nowcast</strong> provides bridge equations with integrated evaluation in a lightweight package. <code>bridgr</code> does bridge equations within the tidyverse ecosystem. <code>midasr</code> is a mature MIDAS implementation. <code>dfms</code> is a high-quality DFM package with a C++ backend. <strong>nowcast</strong> focuses on the evaluation side: pseudo-real-time backtesting and the HLN-corrected Diebold-Mariano test let you compare nowcasting specifications on the same data.</p>
+<p><strong>nowcast</strong> provides bridge equations with integrated evaluation in a lightweight package. <code>bridgr</code> also does bridge equations, and forecasts the missing months of an indicator, which <strong>nowcast</strong> does not. <code>midasr</code> is a mature MIDAS implementation. <code>dfms</code> is a high-quality DFM package with a C++ backend. <strong>nowcast</strong> focuses on the evaluation side: pseudo-real-time backtesting and the HLN-corrected Diebold-Mariano test let you compare nowcasting specifications on the same data.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -190,11 +190,15 @@
 <span><span class="co">#&gt; 1 target 2015-01-01 2024-07-01    39         1</span></span>
 <span><span class="co">#&gt; 2 retail 2015-01-01 2024-12-01   120         0</span></span>
 <span><span class="co">#&gt; 3     ip 2015-01-01 2024-10-01   118         2</span></span></code></pre></div>
+<p>The indicators above are already growth rates. If yours are levels, average them to quarters first and then take growth rates. The mean of three monthly growth rates is not the growth of the quarterly average, and the two can differ in sign.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">retail_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_transform.html">nc_transform</a></span><span class="op">(</span><span class="fu"><a href="reference/nc_aggregate.html">nc_aggregate</a></span><span class="op">(</span><span class="va">retail_levels</span><span class="op">)</span>, <span class="st">"log_diff"</span><span class="op">)</span></span>
+<span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_align.html">nc_align</a></span><span class="op">(</span><span class="va">gdp_growth</span>, retail <span class="op">=</span> <span class="va">retail_growth</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="id_2-estimate-a-bridge-equation">2. Estimate a bridge equation<a class="anchor" aria-label="anchor" href="#id_2-estimate-a-bridge-equation"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Bridge equation with AR(1) term (default). The nowcast is for the first</span></span>
 <span><span class="co"># quarter after the last published target.</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_bridge.html">nc_bridge</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span> <span class="op">+</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span><span class="op">)</span></span>
@@ -216,7 +220,7 @@
 <div class="section level3">
 <h3 id="id_3-evaluate-with-pseudo-real-time-backtesting">3. Evaluate with pseudo-real-time backtesting<a class="anchor" aria-label="anchor" href="#id_3-evaluate-with-pseudo-real-time-backtesting"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Expanding-window backtest: train on 1:i-1, nowcast i</span></span>
 <span><span class="va">bt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_backtest.html">nc_backtest</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span> <span class="op">+</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span>, start <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Left out 1 period with no published target.</span></span>

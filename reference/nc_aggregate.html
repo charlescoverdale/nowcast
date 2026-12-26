@@ -71,11 +71,15 @@ or last observation.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The default aggregation function is <a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a>, which is appropriate for
-<strong>flow variables</strong> measured as rates or indices (e.g. GDP growth, CPI).
+<strong>flow variables</strong> measured as rates or indices (e.g. industrial production,
+CPI).
 For flow variables measured in levels (e.g. total retail sales), use
 <code>fun = sum</code>. For <strong>stock variables</strong> (e.g. interest rates, exchange
 rates), use <code>fun = function(x, ...) tail(x, 1)</code> to take the
 end-of-period value.</p>
+<p>For a growth rate, aggregate the levels first and then use
+<code><a href="nc_transform.html">nc_transform()</a></code>. The mean of monthly growth rates is not the growth of the
+quarterly average; see <code><a href="nc_align.html">nc_align()</a></code>.</p>
 <p>Observations are sorted by date first. A period with no data is <code>NA</code>
 whatever the function. For monthly or quarterly data, a message (a warning
 with <code>fun = sum</code>) names the periods with only part of their observations.</p>

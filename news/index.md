@@ -52,6 +52,14 @@ which rows and terms those were.
   quarterly target, as before, and 12 for an annual one. A target that
   is neither, or that has two rows for one period, now stops.
 
+- [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  no longer calls every quarter partial when an indicator is already
+  quarterly. Its help now says to average the levels of an indicator
+  before taking growth rates. The mean of three monthly growth rates
+  measures the change between the last months of two quarters, not
+  between their averages: for US retail sales in 2020 Q2 it is +3.4%,
+  where average sales fell 7.0%.
+
 - [`nc_ragged_edge()`](https://charlescoverdale.github.io/nowcast/reference/nc_ragged_edge.md)
   and the `availability` table report the last month with a value, from
   the series as supplied. They showed the last aligned quarter for every
