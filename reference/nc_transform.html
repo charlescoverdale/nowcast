@@ -66,6 +66,11 @@ vector.</p></dd>
 frame), or a numeric vector (if input was numeric). The output is shorter
 by one observation for <code>"diff"</code> and <code>"log_diff"</code>.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For a data frame, differences are between consecutive periods. If a period
+is missing from the rows, the next difference is <code>NA</code> and a message says so.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

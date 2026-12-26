@@ -73,7 +73,9 @@ and indicator variables on the right (e.g. <code>target ~ ind1 + ind2</code>).</
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>A one-row data frame with indicator values for the nowcast
-period. If <code>NULL</code>, the last complete row of <code>data</code> is used.</p></dd>
+period. Without a <code>date</code> column it is taken to be for the period after the
+last published target. If <code>NULL</code>, the period is chosen from <code>data</code> as
+described below.</p></dd>
 
 
 <dt id="arg-ar-order">ar_order<a class="anchor" aria-label="anchor" href="#arg-ar-order"></a></dt>
@@ -89,11 +91,22 @@ AR terms.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>nowcast_result</code> object.</p>
+    <p>A <code>nowcast_result</code> object. <code>target_period</code> is the period of the
+nowcast.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Prediction intervals are computed using the full prediction standard error,
+    <p>Without <code>newdata</code>, the nowcast is for the first period after the last
+published target for which all indicators and target lags are available, and
+a message names it. This is what <code><a href="nc_align.html">nc_align()</a></code> prepares: it keeps the periods
+after the last target with <code>NA</code> for the target. If there is no such period,
+the last row with all indicators and lags is used instead. Its target is
+already published, so the result is a fitted value and not a nowcast, and a
+message says so.</p>
+<p>Rows are sorted by <code>date</code> and target lags are matched by date. The period
+after a missing row therefore has no first lag, and is left out of the fit.
+Daily and other data spaced less than a week apart are lagged by row.</p>
+<p>Prediction intervals are computed using the full prediction standard error,
 which accounts for both residual variance and estimation uncertainty in the
 coefficients, evaluated against a <em>t</em> distribution with appropriate degrees
 of freedom.</p>
@@ -122,16 +135,18 @@ forecast the euro area GDP. <em>International Journal of Forecasting</em>,
 <span class="r-in"><span>  ind1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0.4</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  ind2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0.3</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">gdp</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span> <span class="co"># 2024 is not yet published</span></span></span>
 <span class="r-in"><span><span class="fu">nc_bridge</span><span class="op">(</span><span class="va">gdp</span> <span class="op">~</span> <span class="va">ind1</span> <span class="op">+</span> <span class="va">ind2</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Durbin-Watson = <span style="color: #0000BB;">2.884</span> suggests residual autocorrelation.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Nowcast for 2024-01-01. The last published target is 2023-01-01.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Durbin-Watson = <span style="color: #0000BB;">3.04</span> suggests residual autocorrelation.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> OLS standard errors may be unreliable. Consider HAC SEs via <span style="color: #0000BB;">sandwich</span>.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Nowcast (Bridge Equation)</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Nowcast: <span style="color: #0000BB;">6.7919</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> SE: <span style="color: #0000BB;">0.3325</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> 95% CI: [<span style="color: #0000BB;">5.9373</span>, <span style="color: #0000BB;">7.6466</span>]</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Nowcast: <span style="color: #0000BB;">7.0085</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> SE: <span style="color: #0000BB;">0.4226</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> 95% CI: [<span style="color: #0000BB;">5.8351</span>, <span style="color: #0000BB;">8.1819</span>]</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Target period: <span style="color: #0000BB;">2024-01-01</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> R-squared: <span style="color: #0000BB;">0.9877</span> | Obs: <span style="color: #0000BB;">9</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> R-squared: <span style="color: #0000BB;">0.985</span> | Obs: <span style="color: #0000BB;">8</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

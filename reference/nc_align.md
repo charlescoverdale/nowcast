@@ -1,14 +1,14 @@
 # Align Mixed-Frequency Time Series
 
-Merges a quarterly target series with one or more higher-frequency
-indicator series into a single aligned dataset. Monthly indicators are
-aggregated to the quarterly frequency using the specified function
-(default: mean).
+Merges a quarterly or annual target series with one or more
+higher-frequency indicator series into a single aligned dataset.
+Indicators are aggregated to the frequency of the target using the
+specified function (default: mean).
 
 ## Usage
 
 ``` r
-nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
+nc_align(target, ..., freq_ratio = NULL, agg_fun = mean)
 ```
 
 ## Arguments
@@ -16,7 +16,7 @@ nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
 - target:
 
   A data frame with columns `date` (Date) and `value` (numeric)
-  containing the quarterly target variable (e.g. GDP growth).
+  containing the quarterly or annual target variable (e.g. GDP growth).
 
 - ...:
 
@@ -27,7 +27,9 @@ nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
 - freq_ratio:
 
   Integer. The number of high-frequency observations per low-frequency
-  period (default 3 for monthly-to-quarterly).
+  period, used to detect partial periods. The default (`NULL`) is 3 for
+  a quarterly target and 12 for an annual one, as for monthly
+  indicators.
 
 - agg_fun:
 
@@ -40,8 +42,8 @@ An `nc_dataset` object — a list with components:
 
 - data:
 
-  A data frame with `date` (quarter start dates) plus columns for the
-  target and each indicator.
+  A data frame with `date` (first day of the quarter or year) plus
+  columns for the target and each indicator.
 
 - target_col:
 
@@ -61,9 +63,21 @@ An `nc_dataset` object — a list with components:
 
 - availability:
 
-  A data frame summarising data availability per series.
+  A data frame summarising data availability per series, from the series
+  as supplied. See
+  [`nc_ragged_edge()`](https://charlescoverdale.github.io/nowcast/reference/nc_ragged_edge.md).
 
 ## Details
+
+Periods after the last one in `target` are kept when at least one
+indicator has data for them, with `NA` for the target. These are the
+periods that
+[`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+can nowcast.
+
+The target must have one row per quarter or per year. An annual target
+is matched to calendar years. A target with a single row is taken to be
+quarterly.
 
 The default `agg_fun = mean` is appropriate for **flow variables**
 measured as rates or indices (GDP growth, CPI). For stock variables
@@ -71,7 +85,9 @@ measured as rates or indices (GDP growth, CPI). For stock variables
 `agg_fun = function(x, ...) tail(x, 1)` to take end-of-period values.
 For flow variables in levels (total sales), use `agg_fun = sum` – but
 note that `sum` will understate the true quarterly total for partial
-quarters at the ragged edge (a warning is emitted).
+quarters at the ragged edge (a warning is emitted). Observations are
+sorted by date first, and a period in which an indicator has no data is
+`NA` whatever the function.
 
 When a quarter has fewer than `freq_ratio` monthly observations (a
 partial quarter at the ragged edge), the aggregation proceeds on the

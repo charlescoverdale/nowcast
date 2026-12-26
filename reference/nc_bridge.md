@@ -27,8 +27,10 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 
 - newdata:
 
-  A one-row data frame with indicator values for the nowcast period. If
-  `NULL`, the last complete row of `data` is used.
+  A one-row data frame with indicator values for the nowcast period.
+  Without a `date` column it is taken to be for the period after the
+  last published target. If `NULL`, the period is chosen from `data` as
+  described below.
 
 - ar_order:
 
@@ -41,9 +43,23 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 
 ## Value
 
-A `nowcast_result` object.
+A `nowcast_result` object. `target_period` is the period of the nowcast.
 
 ## Details
+
+Without `newdata`, the nowcast is for the first period after the last
+published target for which all indicators and target lags are available,
+and a message names it. This is what
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+prepares: it keeps the periods after the last target with `NA` for the
+target. If there is no such period, the last row with all indicators and
+lags is used instead. Its target is already published, so the result is
+a fitted value and not a nowcast, and a message says so.
+
+Rows are sorted by `date` and target lags are matched by date. The
+period after a missing row therefore has no first lag, and is left out
+of the fit. Daily and other data spaced less than a week apart are
+lagged by row.
 
 Prediction intervals are computed using the full prediction standard
 error, which accounts for both residual variance and estimation
@@ -75,15 +91,17 @@ d <- data.frame(
   ind1 = cumsum(rnorm(10, 0.4, 0.2)),
   ind2 = cumsum(rnorm(10, 0.3, 0.4))
 )
+d$gdp[10] <- NA # 2024 is not yet published
 nc_bridge(gdp ~ ind1 + ind2, data = d)
-#> ℹ Durbin-Watson = 2.884 suggests residual autocorrelation.
+#> ℹ Nowcast for 2024-01-01. The last published target is 2023-01-01.
+#> ℹ Durbin-Watson = 3.04 suggests residual autocorrelation.
 #> ℹ OLS standard errors may be unreliable. Consider HAC SEs via sandwich.
 #> 
 #> ── Nowcast (Bridge Equation) ───────────────────────────────────────────────────
-#> • Nowcast: 6.7919
-#> • SE: 0.3325
-#> • 95% CI: [5.9373, 7.6466]
+#> • Nowcast: 7.0085
+#> • SE: 0.4226
+#> • 95% CI: [5.8351, 8.1819]
 #> • Target period: 2024-01-01
-#> • R-squared: 0.9877 | Obs: 9
+#> • R-squared: 0.985 | Obs: 8
 # }
 ```

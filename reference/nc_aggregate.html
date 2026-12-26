@@ -76,6 +76,9 @@ For flow variables measured in levels (e.g. total retail sales), use
 <code>fun = sum</code>. For <strong>stock variables</strong> (e.g. interest rates, exchange
 rates), use <code>fun = function(x, ...) tail(x, 1)</code> to take the
 end-of-period value.</p>
+<p>Observations are sorted by date first. A period with no data is <code>NA</code>
+whatever the function. For monthly or quarterly data, a message (a warning
+with <code>fun = sum</code>) names the periods with only part of their observations.</p>
     </div>
 
     <div class="section level2">

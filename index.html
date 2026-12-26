@@ -157,11 +157,12 @@
 </h3>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/nowcast/">nowcast</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Quarterly target (e.g. GDP growth)</span></span>
+<span><span class="co"># Quarterly target (e.g. GDP growth), published to 2024 Q3</span></span>
 <span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2015-01-01"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"quarter"</span>, length.out <span class="op">=</span> <span class="fl">40</span><span class="op">)</span>,</span>
-<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">0.5</span>, <span class="fl">0.3</span><span class="op">)</span></span>
+<span>  date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2015-01-01"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"quarter"</span>, length.out <span class="op">=</span> <span class="fl">39</span><span class="op">)</span>,</span>
+<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">39</span>, <span class="fl">0.5</span>, <span class="fl">0.3</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Monthly indicators (e.g. retail sales, industrial production)</span></span>
@@ -174,7 +175,8 @@
 <span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">118</span>, <span class="fl">0.3</span>, <span class="fl">0.4</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Align: monthly indicators are averaged to quarterly frequency</span></span>
+<span><span class="co"># Align: monthly indicators are averaged to quarterly frequency. 2024 Q4 is</span></span>
+<span><span class="co"># kept, with NA for the target, and a message says that quarter is incomplete.</span></span>
 <span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_align.html">nc_align</a></span><span class="op">(</span><span class="va">gdp</span>, retail <span class="op">=</span> <span class="va">retail</span>, ip <span class="op">=</span> <span class="va">ip</span><span class="op">)</span></span>
 <span><span class="va">aligned</span></span>
 <span><span class="co">#&gt; -- Aligned Nowcasting Dataset --------------------------------------------------</span></span>
@@ -183,21 +185,27 @@
 <span><span class="co">#&gt; * Periods: 40 (2015-01-01 to 2024-10-01)</span></span>
 <span></span>
 <span><span class="co"># See the ragged edge</span></span>
-<span><span class="fu"><a href="reference/nc_ragged_edge.html">nc_ragged_edge</a></span><span class="op">(</span><span class="va">aligned</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/nc_ragged_edge.html">nc_ragged_edge</a></span><span class="op">(</span><span class="va">aligned</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   series first_date  last_date n_obs n_missing</span></span>
+<span><span class="co">#&gt; 1 target 2015-01-01 2024-07-01    39         1</span></span>
+<span><span class="co">#&gt; 2 retail 2015-01-01 2024-12-01   120         0</span></span>
+<span><span class="co">#&gt; 3     ip 2015-01-01 2024-10-01   118         2</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="id_2-estimate-a-bridge-equation">2. Estimate a bridge equation<a class="anchor" aria-label="anchor" href="#id_2-estimate-a-bridge-equation"></a>
 </h3>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Bridge equation with AR(1) term (default)</span></span>
+<code class="sourceCode R"><span><span class="co"># Bridge equation with AR(1) term (default). The nowcast is for the first</span></span>
+<span><span class="co"># quarter after the last published target.</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_bridge.html">nc_bridge</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span> <span class="op">+</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span><span class="op">)</span></span>
+<span><span class="co">#&gt; i Nowcast for 2024-10-01. The last published target is 2024-07-01.</span></span>
 <span><span class="va">result</span></span>
 <span><span class="co">#&gt; -- Nowcast (Bridge Equation) ---------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Nowcast: 0.6041</span></span>
-<span><span class="co">#&gt; * SE: 0.2372</span></span>
-<span><span class="co">#&gt; * 95% CI: [0.1224, 1.0857]</span></span>
+<span><span class="co">#&gt; * Nowcast: 0.422</span></span>
+<span><span class="co">#&gt; * SE: 0.3493</span></span>
+<span><span class="co">#&gt; * 95% CI: [-0.2879, 1.1319]</span></span>
 <span><span class="co">#&gt; * Target period: 2024-10-01</span></span>
-<span><span class="co">#&gt; * R-squared: 0.1368 | Obs: 39</span></span>
+<span><span class="co">#&gt; * R-squared: 0.0116 | Obs: 38</span></span>
 <span></span>
 <span><span class="co"># Full summary with coefficients</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
@@ -211,20 +219,22 @@
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Expanding-window backtest: train on 1:i-1, nowcast i</span></span>
 <span><span class="va">bt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_backtest.html">nc_backtest</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span> <span class="op">+</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span>, start <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Left out 1 period with no published target.</span></span>
 <span><span class="va">bt</span></span>
 <span><span class="co">#&gt; -- Nowcast Backtest (bridge, expanding) ----------------------------------------</span></span>
-<span><span class="co">#&gt; * Evaluations: 20</span></span>
-<span><span class="co">#&gt; * Period: 2020-01-01 to 2024-10-01</span></span>
-<span><span class="co">#&gt; * RMSE: 0.2273</span></span>
-<span><span class="co">#&gt; * MAE: 0.1724</span></span>
-<span><span class="co">#&gt; * Bias: -0.0812</span></span>
+<span><span class="co">#&gt; * Evaluations: 19</span></span>
+<span><span class="co">#&gt; * Period: 2020-01-01 to 2024-07-01</span></span>
+<span><span class="co">#&gt; * RMSE: 0.2852</span></span>
+<span><span class="co">#&gt; * MAE: 0.2232</span></span>
+<span><span class="co">#&gt; * Bias: 0.062</span></span>
 <span></span>
-<span><span class="co"># Compare two specifications</span></span>
-<span><span class="va">bt_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_backtest.html">nc_backtest</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span> <span class="op">+</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span>,</span>
-<span>                          start <span class="op">=</span> <span class="fl">20</span>, ar_order <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_dm_test.html">nc_dm_test</a></span><span class="op">(</span><span class="va">bt</span><span class="op">$</span><span class="va">results</span><span class="op">$</span><span class="va">error</span>, <span class="va">bt_static</span><span class="op">$</span><span class="va">results</span><span class="op">$</span><span class="va">error</span><span class="op">)</span></span>
+<span><span class="co"># Compare two specifications. The test needs non-nested models: neither may</span></span>
+<span><span class="co"># contain all the terms of the other.</span></span>
+<span><span class="va">bt_retail</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_backtest.html">nc_backtest</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">retail</span>, data <span class="op">=</span> <span class="va">aligned</span>, start <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="va">bt_ip</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_backtest.html">nc_backtest</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">ip</span>, data <span class="op">=</span> <span class="va">aligned</span>, start <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_dm_test.html">nc_dm_test</a></span><span class="op">(</span><span class="va">bt_retail</span><span class="op">$</span><span class="va">results</span><span class="op">$</span><span class="va">error</span>, <span class="va">bt_ip</span><span class="op">$</span><span class="va">results</span><span class="op">$</span><span class="va">error</span><span class="op">)</span></span>
 <span><span class="va">dm</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.9647888</span></span>
+<span><span class="co">#&gt; [1] 0.9256777</span></span>
 <span></span>
 <span><span class="co"># Plot actual vs nowcast</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">bt</span><span class="op">)</span></span></code></pre></div>
@@ -332,7 +342,7 @@
 <div class="section level3">
 <h3 id="diebold-mariano-test">Diebold-Mariano test<a class="anchor" aria-label="anchor" href="#diebold-mariano-test"></a>
 </h3>
-<p>The <code><a href="reference/nc_dm_test.html">nc_dm_test()</a></code> function implements the Harvey, Leybourne, and Newbold (1997) modification of the Diebold-Mariano (1995) test. The HLN correction applies a finite-sample scaling factor and uses the <em>t</em>_{n-1} distribution rather than the standard normal. This matters at the sample sizes typical in nowcasting (20-60 quarters). The Bartlett (triangular) kernel is used for HAC variance estimation, which guarantees non-negative variance.</p>
+<p>The <code><a href="reference/nc_dm_test.html">nc_dm_test()</a></code> function implements the Harvey, Leybourne, and Newbold (1997) modification of the Diebold-Mariano (1995) test. The HLN correction applies a finite-sample scaling factor and uses the <em>t</em>_{n-1} distribution rather than the standard normal. This matters at the sample sizes typical in nowcasting (20-60 quarters). The long-run variance weights the first <em>h</em> - 1 autocovariances equally, as in Diebold and Mariano (1995), and falls back to Bartlett weights with a warning if the result is negative. Set <code>varestimator = "bartlett"</code> to use Bartlett weights throughout. The test assumes non-nested models, so it is not valid for comparing a model with and without the AR term (Clark and West 2007).</p>
 </div>
 <div class="section level3">
 <h3 id="backtesting">Backtesting<a class="anchor" aria-label="anchor" href="#backtesting"></a>
@@ -369,7 +379,7 @@
 <li>
 <strong>Pseudo-real-time evaluation only.</strong> The backtest uses final revised data, not vintage data. Data revisions can be material (Banbura et al. 2013, ECB WP 1564). True real-time evaluation requires vintage data that the user must supply.</li>
 <li>
-<strong>No automatic indicator forecasting at the ragged edge.</strong> When only 1-2 months of the current quarter are available, <code><a href="reference/nc_bridge.html">nc_bridge()</a></code> uses whatever the user provides in <code>newdata</code>. It does not forecast the missing months with AR/ARIMA. Central bank implementations typically do this, but it adds model-within-model complexity.</li>
+<strong>No automatic indicator forecasting at the ragged edge.</strong> When only 1-2 months of the current quarter are available, <code><a href="reference/nc_align.html">nc_align()</a></code> aggregates those months and says that the quarter is incomplete. It does not forecast the missing months with AR/ARIMA. Central bank implementations typically do this, but it adds model-within-model complexity.</li>
 <li>
 <strong>OLS standard errors.</strong> The reported coefficient standard errors assume homoskedastic, serially uncorrelated errors. A Durbin-Watson statistic is reported in <code>result$details$dw_stat</code> to help diagnose autocorrelation. For HAC-robust inference, extract the fitted model via <code>result$model</code> and use the <code>sandwich</code> package.</li>
 </ul>
@@ -380,6 +390,7 @@
 </h2>
 <ul>
 <li>Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to forecast the euro area GDP. <em>International Journal of Forecasting</em>, 20(3), 447–460.</li>
+<li>Clark, T.E. and West, K.D. (2007). Approximately normal tests for equal predictive accuracy in nested models. <em>Journal of Econometrics</em>, 138(1), 291–311.</li>
 <li>Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy. <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253–263.</li>
 <li>Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality of prediction mean squared errors. <em>International Journal of Forecasting</em>, 13(2), 281–291.</li>
 <li>Runstler, G. and Sedillot, F. (2003). Short-term estimates of euro area real GDP by means of monthly data. <em>ECB Working Paper No. 276</em>.</li>

@@ -52,7 +52,8 @@
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>A data frame with indicator values.</p></dd>
+<dd><p>A data frame with indicator values and, optionally, a
+<code>date</code> column.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -62,6 +63,14 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A numeric vector of predictions.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Target lags are filled in from the data the model was fitted on. With a
+<code>date</code> column in <code>newdata</code>, each row uses the lags for its own period.
+Without one, every row is taken to be the period after the last published
+target. Lags given in <code>newdata</code> as <code>.ar_1</code>, <code>.ar_2</code> and so on are used as
+they are.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

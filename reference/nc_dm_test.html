@@ -96,7 +96,8 @@ autocovariances in the variance estimate and the HLN correction.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with components <code>statistic</code>, <code>p_value</code>, <code>alternative</code>,
-<code>method</code>, <code>varestimator</code> (the estimator actually used), and <code>n</code>.</p>
+<code>method</code>, <code>varestimator</code> (the estimator actually used), and <code>n</code> (the
+number of pairs used).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -112,6 +113,8 @@ negative. (<code><a href="https://pkg.robjhyndman.com/forecast/reference/dm.test
 nested models, such as a bridge equation against an autoregressive
 benchmark it contains, the statistic is not asymptotically normal
 under the null and the test is undersized; see Clark and West (2007).</p>
+<p>Pairs where either error is missing, such as a period whose target is not
+yet published, are left out and a message says how many.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

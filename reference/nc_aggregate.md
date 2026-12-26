@@ -39,6 +39,11 @@ For flow variables measured in levels (e.g. total retail sales), use
 rates), use `fun = function(x, ...) tail(x, 1)` to take the
 end-of-period value.
 
+Observations are sorted by date first. A period with no data is `NA`
+whatever the function. For monthly or quarterly data, a message (a
+warning with `fun = sum`) names the periods with only part of their
+observations.
+
 ## Examples
 
 ``` r

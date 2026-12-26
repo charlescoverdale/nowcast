@@ -52,7 +52,8 @@ nc_dm_test(
 ## Value
 
 A list with components `statistic`, `p_value`, `alternative`, `method`,
-`varestimator` (the estimator actually used), and `n`.
+`varestimator` (the estimator actually used), and `n` (the number of
+pairs used).
 
 ## Details
 
@@ -72,6 +73,9 @@ The test assumes the two forecasts come from non-nested models. For
 nested models, such as a bridge equation against an autoregressive
 benchmark it contains, the statistic is not asymptotically normal under
 the null and the test is undersized; see Clark and West (2007).
+
+Pairs where either error is missing, such as a period whose target is
+not yet published, are left out and a message says how many.
 
 ## References
 

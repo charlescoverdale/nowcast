@@ -28,6 +28,12 @@ A data frame with columns `date` and `value` (if input was a data
 frame), or a numeric vector (if input was numeric). The output is
 shorter by one observation for `"diff"` and `"log_diff"`.
 
+## Details
+
+For a data frame, differences are between consecutive periods. If a
+period is missing from the rows, the next difference is `NA` and a
+message says so.
+
 ## Examples
 
 ``` r

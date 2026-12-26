@@ -2,6 +2,117 @@
 
 ## nowcast (development version)
 
+### Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. Coefficients, prediction intervals and backtest metrics
+were correct for the rows and terms used; the faults were mostly in
+which rows and terms those were.
+
+- [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  keeps the periods after the last target that have indicator data, with
+  `NA` for the target, and
+  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  nowcasts the first of them that has the data it needs. **Results
+  change**: the current quarter was dropped, so the “nowcast” was the
+  fitted value for the last published quarter. With GDP to 2024 Q3 and
+  indicators to November, the result was 0.549 for 2024 Q3 and is now
+  0.533 for 2024 Q4.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  says which period the nowcast is for. If no later period has its data,
+  it uses the last complete row, as the help says, and notes that this
+  is a fitted value. It used to return `NA` when an indicator was
+  missing from the last row or the target was two quarters behind.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  and
+  [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+  keep every term of a formula longer than about 60 characters.
+  **Results change**: with an autoregressive term, the default, all
+  terms after the first line were dropped. In a test with four
+  indicators, R-squared was 0.35 and is now 0.97.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  sorts by date, and
+  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  and
+  [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+  match target lags by date. **Results change** for rows that are not in
+  date order or have a period missing: newest-first rows used leads as
+  lags and nowcast the oldest period, and the row after a gap got a
+  two-period lag. Rows that share a date now stop. In the same way,
+  [`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.md)
+  gives `NA`, with a message, for a difference across a missing period.
+
+- [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  aggregates to the frequency of an annual target. **Results change**:
+  only the first quarter of each year was used, so monthly values 1 to
+  12 gave 2 and now give 6.5. The default for `freq_ratio` is 3 for a
+  quarterly target, as before, and 12 for an annual one. A target that
+  is neither, or that has two rows for one period, now stops.
+
+- [`nc_ragged_edge()`](https://charlescoverdale.github.io/nowcast/reference/nc_ragged_edge.md)
+  and the `availability` table report the last month with a value, from
+  the series as supplied. They showed the last aligned quarter for every
+  series, or counted dates whose value was missing. For aligned data,
+  `n_missing` now counts missing months for an indicator.
+
+- [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  and
+  [`nc_aggregate()`](https://charlescoverdale.github.io/nowcast/reference/nc_aggregate.md)
+  return `NA` for a period with no data, whatever the function, and sort
+  by date first. **Results change**: `sum` gave 0 for an empty quarter,
+  and end-of-period values depended on row order.
+  [`nc_aggregate()`](https://charlescoverdale.github.io/nowcast/reference/nc_aggregate.md)
+  now reports partial periods, as
+  [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  does.
+
+- [`nc_compute()`](https://charlescoverdale.github.io/nowcast/reference/nc_compute.md)
+  passes all its arguments on when the formula is given by position. It
+  ignored `ar_order`, `alpha` and `newdata`.
+
+- `newdata` without a date is labelled as the period after the last
+  published target, which is what its lags already assumed. With a date,
+  it gets the lags for that date.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) works on a default
+  model, by filling in the target lags. It stopped with “object ‘.ar_1’
+  not found”.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  accepts text and factor predictors, such as quarter dummies.
+
+- [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+  leaves out periods with no published target, which had an `NA` error.
+  [`nc_dm_test()`](https://charlescoverdale.github.io/nowcast/reference/nc_dm_test.md)
+  leaves out pairs with a missing error, where it used to stop.
+
+- [`nc_evaluate()`](https://charlescoverdale.github.io/nowcast/reference/nc_evaluate.md)
+  no longer drops infinite forecasts, so they give an infinite RMSE. It
+  says how many missing pairs it leaves out.
+
+- [`summary()`](https://rdrr.io/r/base/summary.html) prints column names
+  that contain braces as written, rather than running them as code.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) for a nowcast
+  widens the time axis to include the nowcast period.
+
+- `alpha`, `ar_order`, `h`, `start` and `window_size` are checked, and
+  [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+  stops for a method other than `"bridge"`. Text dates and empty tables
+  stop with a clear message in
+  [`nc_aggregate()`](https://charlescoverdale.github.io/nowcast/reference/nc_aggregate.md),
+  [`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.md)
+  and
+  [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md).
+
+- README: the Diebold-Mariano example compares non-nested models, and
+  the description of the variance matches the default.
+
+### Other changes
+
 - README: removed the link to the technical working paper, which was
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now
   returns HTTP 404.

@@ -89,11 +89,12 @@ same data.
 ``` r
 
 library(nowcast)
+set.seed(1)
 
-# Quarterly target (e.g. GDP growth)
+# Quarterly target (e.g. GDP growth), published to 2024 Q3
 gdp <- data.frame(
-  date = seq(as.Date("2015-01-01"), by = "quarter", length.out = 40),
-  value = rnorm(40, 0.5, 0.3)
+  date = seq(as.Date("2015-01-01"), by = "quarter", length.out = 39),
+  value = rnorm(39, 0.5, 0.3)
 )
 
 # Monthly indicators (e.g. retail sales, industrial production)
@@ -106,7 +107,8 @@ ip <- data.frame(
   value = rnorm(118, 0.3, 0.4)
 )
 
-# Align: monthly indicators are averaged to quarterly frequency
+# Align: monthly indicators are averaged to quarterly frequency. 2024 Q4 is
+# kept, with NA for the target, and a message says that quarter is incomplete.
 aligned <- nc_align(gdp, retail = retail, ip = ip)
 aligned
 #> -- Aligned Nowcasting Dataset --------------------------------------------------
@@ -116,21 +118,27 @@ aligned
 
 # See the ragged edge
 nc_ragged_edge(aligned)
+#>   series first_date  last_date n_obs n_missing
+#> 1 target 2015-01-01 2024-07-01    39         1
+#> 2 retail 2015-01-01 2024-12-01   120         0
+#> 3     ip 2015-01-01 2024-10-01   118         2
 ```
 
 ### 2. Estimate a bridge equation
 
 ``` r
 
-# Bridge equation with AR(1) term (default)
+# Bridge equation with AR(1) term (default). The nowcast is for the first
+# quarter after the last published target.
 result <- nc_bridge(target ~ retail + ip, data = aligned)
+#> i Nowcast for 2024-10-01. The last published target is 2024-07-01.
 result
 #> -- Nowcast (Bridge Equation) ---------------------------------------------------
-#> * Nowcast: 0.6041
-#> * SE: 0.2372
-#> * 95% CI: [0.1224, 1.0857]
+#> * Nowcast: 0.422
+#> * SE: 0.3493
+#> * 95% CI: [-0.2879, 1.1319]
 #> * Target period: 2024-10-01
-#> * R-squared: 0.1368 | Obs: 39
+#> * R-squared: 0.0116 | Obs: 38
 
 # Full summary with coefficients
 summary(result)
@@ -145,20 +153,22 @@ nc_bridge(target ~ retail + ip, data = aligned, ar_order = 0)
 
 # Expanding-window backtest: train on 1:i-1, nowcast i
 bt <- nc_backtest(target ~ retail + ip, data = aligned, start = 20)
+#> Left out 1 period with no published target.
 bt
 #> -- Nowcast Backtest (bridge, expanding) ----------------------------------------
-#> * Evaluations: 20
-#> * Period: 2020-01-01 to 2024-10-01
-#> * RMSE: 0.2273
-#> * MAE: 0.1724
-#> * Bias: -0.0812
+#> * Evaluations: 19
+#> * Period: 2020-01-01 to 2024-07-01
+#> * RMSE: 0.2852
+#> * MAE: 0.2232
+#> * Bias: 0.062
 
-# Compare two specifications
-bt_static <- nc_backtest(target ~ retail + ip, data = aligned,
-                          start = 20, ar_order = 0)
-dm <- nc_dm_test(bt$results$error, bt_static$results$error)
+# Compare two specifications. The test needs non-nested models: neither may
+# contain all the terms of the other.
+bt_retail <- nc_backtest(target ~ retail, data = aligned, start = 20)
+bt_ip <- nc_backtest(target ~ ip, data = aligned, start = 20)
+dm <- nc_dm_test(bt_retail$results$error, bt_ip$results$error)
 dm$p_value
-#> [1] 0.9647888
+#> [1] 0.9256777
 
 # Plot actual vs nowcast
 plot(bt)
@@ -221,9 +231,13 @@ function implements the Harvey, Leybourne, and Newbold (1997)
 modification of the Diebold-Mariano (1995) test. The HLN correction
 applies a finite-sample scaling factor and uses the *t*\_{n-1}
 distribution rather than the standard normal. This matters at the sample
-sizes typical in nowcasting (20-60 quarters). The Bartlett (triangular)
-kernel is used for HAC variance estimation, which guarantees
-non-negative variance.
+sizes typical in nowcasting (20-60 quarters). The long-run variance
+weights the first *h* - 1 autocovariances equally, as in Diebold and
+Mariano (1995), and falls back to Bartlett weights with a warning if the
+result is negative. Set `varestimator = "bartlett"` to use Bartlett
+weights throughout. The test assumes non-nested models, so it is not
+valid for comparing a model with and without the AR term (Clark and West
+2007).
 
 ### Backtesting
 
@@ -272,10 +286,11 @@ evaluation requires vintage data (e.g. from FRED’s ALFRED database).
   data that the user must supply.
 - **No automatic indicator forecasting at the ragged edge.** When only
   1-2 months of the current quarter are available,
-  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
-  uses whatever the user provides in `newdata`. It does not forecast the
-  missing months with AR/ARIMA. Central bank implementations typically
-  do this, but it adds model-within-model complexity.
+  [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  aggregates those months and says that the quarter is incomplete. It
+  does not forecast the missing months with AR/ARIMA. Central bank
+  implementations typically do this, but it adds model-within-model
+  complexity.
 - **OLS standard errors.** The reported coefficient standard errors
   assume homoskedastic, serially uncorrelated errors. A Durbin-Watson
   statistic is reported in `result$details$dw_stat` to help diagnose
@@ -289,6 +304,9 @@ evaluation requires vintage data (e.g. from FRED’s ALFRED database).
 - Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to
   forecast the euro area GDP. *International Journal of Forecasting*,
   20(3), 447–460.
+- Clark, T.E. and West, K.D. (2007). Approximately normal tests for
+  equal predictive accuracy in nested models. *Journal of Econometrics*,
+  138(1), 291–311.
 - Diebold, F.X. and Mariano, R.S. (1995). Comparing predictive accuracy.
   *Journal of Business & Economic Statistics*, 13(3), 253–263.
 - Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality

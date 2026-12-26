@@ -76,6 +76,9 @@ on a string method name. Useful for programmatic workflows.</p>
 <span class="r-in"><span>  ind1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0.4</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nc_compute</span><span class="op">(</span><span class="va">d</span>, method <span class="op">=</span> <span class="st">"bridge"</span>, formula <span class="op">=</span> <span class="va">gdp</span> <span class="op">~</span> <span class="va">ind1</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">!</span> No period after the last published target (2024-01-01) is in the data.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using the last complete row, 2024-01-01. This is a fitted value, not a</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   nowcast.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Durbin-Watson = <span style="color: #0000BB;">3.133</span> suggests residual autocorrelation.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> OLS standard errors may be unreliable. Consider HAC SEs via <span style="color: #0000BB;">sandwich</span>.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>

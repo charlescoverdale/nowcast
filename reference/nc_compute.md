@@ -38,6 +38,9 @@ d <- data.frame(
   ind1 = cumsum(rnorm(10, 0.4, 0.2))
 )
 nc_compute(d, method = "bridge", formula = gdp ~ ind1)
+#> ! No period after the last published target (2024-01-01) is in the data.
+#> ℹ Using the last complete row, 2024-01-01. This is a fitted value, not a
+#>   nowcast.
 #> ℹ Durbin-Watson = 3.133 suggests residual autocorrelation.
 #> ℹ OLS standard errors may be unreliable. Consider HAC SEs via sandwich.
 #> 

@@ -17,7 +17,7 @@ predict(object, newdata, ...)
 
 - newdata:
 
-  A data frame with indicator values.
+  A data frame with indicator values and, optionally, a `date` column.
 
 - ...:
 
@@ -26,3 +26,11 @@ predict(object, newdata, ...)
 ## Value
 
 A numeric vector of predictions.
+
+## Details
+
+Target lags are filled in from the data the model was fitted on. With a
+`date` column in `newdata`, each row uses the lags for its own period.
+Without one, every row is taken to be the period after the last
+published target. Lags given in `newdata` as `.ar_1`, `.ar_2` and so on
+are used as they are.

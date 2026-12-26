@@ -23,6 +23,12 @@ nc_evaluate(forecast, actual)
 
 A data frame with one row and columns `rmse`, `mae`, and `bias`.
 
+## Details
+
+Pairs with a missing value, such as a period whose target is not yet
+published, are left out and a message says how many. Infinite values are
+kept, so an infinite forecast gives an infinite RMSE.
+
 ## Examples
 
 ``` r

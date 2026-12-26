@@ -133,6 +133,9 @@ overstate true real-time accuracy.</p>
 <p>Prediction intervals are computed using the full prediction standard
 error from <code>predict.lm(..., interval = "prediction")</code>, accounting for
 both residual variance and coefficient estimation uncertainty.</p>
+<p>Periods whose target is not yet published cannot be evaluated and are left
+out of the results. Autoregressive lags are matched by date, so the period
+after a missing row has no first lag and is left out as well.</p>
     </div>
 
     <div class="section level2">
