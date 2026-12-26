@@ -3,9 +3,9 @@
 #' Estimate a bridge equation via OLS and produce a nowcast for the current
 #' or specified period. Bridge equations translate higher-frequency indicators
 #' (e.g. monthly) into estimates of a lower-frequency target (e.g. quarterly
-#' GDP). Following standard central bank practice (Baffigi et al. 2004,
-#' Runstler and Sedillot 2003), an autoregressive term for the target
-#' variable can be included via the `ar_order` argument.
+#' GDP). They are a traditional nowcasting tool in policy institutions
+#' (Banbura et al. 2013). An autoregressive term for the target variable can
+#' be included via the `ar_order` argument.
 #'
 #' Without `newdata`, the nowcast is for the first period after the last
 #' published target for which all indicators and target lags are available, and
@@ -52,6 +52,9 @@
 #' Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to
 #' forecast the euro area GDP. *International Journal of Forecasting*,
 #' 20(3), 447--460.
+#'
+#' Banbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013).
+#' Now-casting and the real-time data flow. ECB Working Paper 1564.
 #'
 #' @export
 #' @examples

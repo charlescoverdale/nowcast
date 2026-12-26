@@ -106,6 +106,13 @@ terms those were.
   models (Clark and West 2007).
 * `forecast` added to Suggests for the cross-check tests.
 
+## Corrected claims about sources
+
+* The README and the help for `nc_bridge()` no longer say that bridge
+  equations are the most widely used method or the standard one at most
+  central banks. Banbura et al. (2013) call them traditional tools
+  used in policy institutions, and that is what the help now says.
+
 # nowcast 0.1.1
 
 * The nowcast print method showed the interval level as a quoted string

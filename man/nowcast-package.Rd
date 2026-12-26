@@ -11,13 +11,19 @@ Provides bridge equations with optional autoregressive terms for nowcasting low-
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://charlescoverdale.github.io/nowcast/}
   \item \url{https://github.com/charlescoverdale/nowcast}
   \item Report bugs at \url{https://github.com/charlescoverdale/nowcast/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} [copyright holder]
+\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID}) [copyright holder]
+
+Authors:
+\itemize{
+  \item Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID}) [copyright holder]
+}
 
 }
 \keyword{internal}
