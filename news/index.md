@@ -121,9 +121,8 @@ which rows and terms those were.
 
 ### Other changes
 
-- README: removed the link to the technical working paper, which was
-  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
-  returns HTTP 404.
+- README: links to the corrected working paper. The April 2026 version
+  was withdrawn on 5 December 2026.
 
 - [`nc_dm_test()`](https://charlescoverdale.github.io/nowcast/reference/nc_dm_test.md)
   now uses the equal-weight long-run variance of Diebold and Mariano
