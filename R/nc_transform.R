@@ -4,17 +4,14 @@
 #' For example, convert monthly data to quarterly by taking the mean, sum,
 #' or last observation.
 #'
-#' The default aggregation function is [mean], which is appropriate for
-#' **flow variables** measured as rates or indices (e.g. industrial production,
-#' CPI).
-#' For flow variables measured in levels (e.g. total retail sales), use
-#' `fun = sum`. For **stock variables** (e.g. interest rates, exchange
-#' rates), use `fun = function(x, ...) tail(x, 1)` to take the
-#' end-of-period value.
+#' The default, [mean], suits rates and indices. For a total, use `fun = sum`.
+#' For the last value of each period, use `fun = function(x) tail(x, 1)`.
 #'
-#' For a growth rate, aggregate the levels first and then use
-#' [nc_transform()]. The mean of monthly growth rates is not the growth of the
-#' quarterly average; see [nc_align()].
+#' To prepare monthly indicators for a nowcast, give them to [nc_align()] as they
+#' are: it allows for a quarter that is not over, and this function does not.
+#' For the growth of a quarterly average, aggregate the levels first and then
+#' use [nc_transform()]. The mean of monthly growth rates is something else; see
+#' [nc_align()].
 #'
 #' Observations are sorted by date first. A period with no data is `NA`
 #' whatever the function. For monthly or quarterly data, a message (a warning
@@ -22,7 +19,8 @@
 #'
 #' @param data A data frame with columns `date` (Date) and `value` (numeric).
 #' @param to Character. Target frequency: `"quarterly"` or `"annual"`.
-#' @param fun Function used for aggregation (default [mean]).
+#' @param fun Function that turns the observations of a period into one number
+#'   (default [mean]).
 #'
 #' @return A data frame with columns `date` and `value` at the target frequency.
 #'
@@ -81,8 +79,8 @@ nc_aggregate <- function(data, to = c("quarterly", "annual"),
 #' @param data A data frame with columns `date` and `value`, or a numeric
 #'   vector.
 #' @param method Character. One of `"diff"` (first difference), `"log_diff"`
-#'   (log first difference, i.e. percentage growth rate), or `"standardize"`
-#'   (zero mean, unit variance).
+#'   (100 times the first difference of the logs, close to growth in per cent
+#'   when growth is small), or `"standardize"` (zero mean, unit variance).
 #'
 #' @return A data frame with columns `date` and `value` (if input was a data
 #'   frame), or a numeric vector (if input was numeric). The output is shorter
@@ -111,13 +109,18 @@ nc_transform <- function(data,
   }
 
   validate_has_rows(data, "data")
+  validate_date(data$date, "data$date")
+  validate_numeric(data$value, "data$value")
+  if (anyNA(data$date) || anyDuplicated(data$date)) {
+    cli_abort("{.arg data} must have one row for each date, with no date missing.")
+  }
 
   data <- data[order(data$date), ]
   vals <- .transform_vec(data$value, method)
 
   if (method %in% c("diff", "log_diff")) {
     # A difference across a missing period is not a one-period change
-    if (inherits(data$date, "Date") && !anyNA(data$date)) {
+    if (nrow(data) > 1) {
       across_gap <- diff(period_index(data$date)) > 1
       if (any(across_gap)) {
         vals[across_gap] <- NA

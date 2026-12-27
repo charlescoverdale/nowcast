@@ -74,7 +74,7 @@ test_that("nc_bridge errors on one-sided formula", {
 
 test_that("nc_bridge errors on missing target variable", {
   d <- data.frame(date = Sys.Date(), x = 1)
-  expect_error(nc_bridge(gdp ~ x, data = d), "not found")
+  expect_error(nc_bridge(gdp ~ x, data = d), "no column gdp")
 })
 
 test_that("nc_bridge handles custom alpha", {

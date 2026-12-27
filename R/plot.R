@@ -4,7 +4,7 @@
 #' nowcast point highlighted.
 #'
 #' @param x A `nowcast_result` object.
-#' @param ... Additional arguments passed to [plot()].
+#' @param ... Settings for [plot()], such as `main`, `ylab` or `ylim`.
 #'
 #' @return The input object, invisibly.
 #'
@@ -21,18 +21,18 @@ plot.nowcast_result <- function(x, ...) {
   ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
 
   # The extra point has no value to draw but widens the axis to the nowcast
-  plot(c(fv$date, x$target_period), c(fv$actual, NA), type = "l", lwd = 2,
-       xlab = "Date", ylab = "Value",
-       ylim = ylim,
-       main = paste0("Nowcast: ", x$method),
-       ...)
+  do.call(plot, utils::modifyList(list(
+    c(fv$date, x$target_period), c(fv$actual, NA),
+    type = "l", lwd = 2, xlab = "", ylab = "Target", ylim = ylim, las = 1,
+    main = paste("Nowcast for", x$target_period)
+  ), list(...)))
   lines(fv$date, fv$fitted, col = grDevices::rgb(0.2, 0.4, 0.8), lwd = 1.5,
         lty = 2)
 
   # Nowcast point
   points(x$target_period, x$nowcast, pch = 19, col = "red", cex = 1.5)
 
-  # CI
+  # Prediction interval
   if (!is.na(x$ci_lower) && !is.na(x$ci_upper)) {
     arrows_x <- x$target_period
     graphics::arrows(arrows_x, x$ci_lower, arrows_x, x$ci_upper,
@@ -52,7 +52,7 @@ plot.nowcast_result <- function(x, ...) {
 #' Plots nowcast versus actual values over the backtest evaluation period.
 #'
 #' @param x A `nowcast_backtest` object.
-#' @param ... Additional arguments passed to [plot()].
+#' @param ... Settings for [plot()], such as `main`, `ylab` or `ylim`.
 #'
 #' @return The input object, invisibly.
 #'
@@ -63,13 +63,13 @@ plot.nowcast_backtest <- function(x, ...) {
                 na.rm = TRUE)
   ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
 
-  plot(res$date, res$actual, type = "l", lwd = 2,
-       xlab = "Date", ylab = "Value",
-       ylim = ylim,
-       main = paste0("Backtest: ", x$method, " (", x$window_type, ")"),
-       ...)
+  do.call(plot, utils::modifyList(list(
+    res$date, res$actual,
+    type = "l", lwd = 2, xlab = "", ylab = "Target", ylim = ylim, las = 1,
+    main = paste0("Backtest (", x$window_type, " window)")
+  ), list(...)))
 
-  # CI band
+  # Prediction intervals
   polygon(c(res$date, rev(res$date)),
           c(res$ci_lower, rev(res$ci_upper)),
           col = grDevices::rgb(0.2, 0.4, 0.8, 0.15), border = NA)
@@ -78,7 +78,7 @@ plot.nowcast_backtest <- function(x, ...) {
         lwd = 1.5, lty = 2)
 
   legend("topleft",
-         legend = c("Actual", "Nowcast", "CI"),
+         legend = c("Actual", "Nowcast", "Prediction interval"),
          col = c("black", grDevices::rgb(0.2, 0.4, 0.8),
                  grDevices::rgb(0.2, 0.4, 0.8, 0.15)),
          lty = c(1, 2, NA), lwd = c(2, 1.5, NA),

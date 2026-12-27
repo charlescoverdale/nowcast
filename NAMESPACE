@@ -34,6 +34,7 @@ importFrom(graphics,
   points,
   polygon
 )
+importFrom(rlang,abort)
 importFrom(stats,
   coef,
   complete.cases,

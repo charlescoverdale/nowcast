@@ -1,0 +1,6 @@
+"Months","rmse","ex2020","covered"
+"One",0.828,0.427,52
+"Two",0.592,0.435,51
+"Three",0.586,0.436,52
+"One, equation fitted to whole quarters",0.551,0.426,53
+"Two, equation fitted to whole quarters",0.52,0.428,53

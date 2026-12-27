@@ -1,4 +1,4 @@
-# Draws the five figures and writes the two tables of the nowcast paper.
+# Draws the five figures and writes the three tables of the nowcast paper.
 #
 # Data: paper/data holds the FRED series as downloaded in April 2026, except
 # consumer sentiment (UMCSENT). The University of Michigan holds the copyright
@@ -83,18 +83,24 @@ sentiment <- read_fred("UMCSENT")  # consumer sentiment, monthly
 
 gdp_growth <- nc_transform(gdp, "log_diff")
 
-# Average the levels to quarters, then take growth rates
-growth <- function(x, method = "log_diff") nc_transform(nc_aggregate(x), method)
-aligned <- nc_align(gdp_growth, retail = growth(retail),
-                    indpro = growth(indpro), payrolls = growth(payrolls),
-                    sentiment = growth(sentiment, "diff"))
+# Average the levels to quarters, then take growth rates. `months` is the number
+# of months used from every quarter. The default follows the data: at download,
+# two for retail sales and sentiment and three for the others.
+align <- function(months = NULL) {
+  nc_align(gdp_growth, retail = retail, indpro = indpro, payrolls = payrolls,
+           sentiment = sentiment, months = months,
+           transform = c(retail = "log_diff", indpro = "log_diff",
+                         payrolls = "log_diff", sentiment = "diff"))
+}
+aligned <- align(3)
+aligned_now <- align()
 
 # The other order, as in the April 2026 version of the paper: monthly growth
 # rates first, then their average over the quarter
 aligned_mg <- nc_align(gdp_growth, retail = nc_transform(retail, "log_diff"),
                        indpro = nc_transform(indpro, "log_diff"),
                        payrolls = nc_transform(payrolls, "log_diff"),
-                       sentiment = nc_transform(sentiment, "diff"))
+                       sentiment = nc_transform(sentiment, "diff"), months = 3)
 
 # --- Backtests --------------------------------------------------------------
 all_four <- target ~ retail + indpro + payrolls + sentiment
@@ -109,7 +115,10 @@ bt <- list(
   two      = run(target ~ retail + indpro),
   other    = run(target ~ payrolls + sentiment),
   rolling  = run(all_four, window = "rolling", window_size = 40),
-  monthly  = run(all_four, data = aligned_mg)
+  monthly  = run(all_four, data = aligned_mg),
+  one      = run(all_four, data = align(1)),
+  two_mth  = run(all_four, data = align(2)),
+  now      = run(all_four, data = aligned_now)
 )
 dates <- bt$bridge$results$date
 stopifnot(all(vapply(bt, function(b) identical(b$results$date, dates), NA)))
@@ -173,7 +182,7 @@ p3 <- ggplot(df3, aes(date, error, colour = window, linetype = window)) +
 save_fig("fig3_window.pdf", p3, 3.2)
 
 # --- Figure 4: coefficients of the indicators -------------------------------
-now <- nc_bridge(all_four, aligned)
+now <- nc_bridge(all_four, aligned_now)
 ci <- confint(now$model)
 ind <- c(retail = "Retail sales", indpro = "Industrial production",
          payrolls = "Nonfarm payrolls", sentiment = "Consumer sentiment")
@@ -227,6 +236,34 @@ metrics <- do.call(rbind, lapply(names(rows), function(n) {
 metrics[-1] <- lapply(metrics[-1], round, 3)
 write.csv(metrics, file.path(tab_dir, "metrics.csv"), row.names = FALSE)
 
+covered <- function(b) with(b$results, actual >= ci_lower & actual <= ci_upper)
+by_month <- do.call(rbind, lapply(c("one", "two_mth", "bridge"), function(n) {
+  data.frame(rmse = rmse(bt[[n]]), ex2020 = rmse(bt[[n]], !in_2020),
+             covered = sum(covered(bt[[n]])))
+}))
+# One or two months fed into an equation fitted to whole quarters, as nc_align()
+# did before
+mismatch <- do.call(rbind, lapply(1:2, function(m) {
+  early <- align(m)$data
+  full <- aligned$data
+  p <- t(vapply(match(dates, full$date), function(i) {
+    f <- suppressMessages(nc_bridge(all_four, full[seq_len(i - 1), ],
+                                    newdata = early[i, ]))
+    c(f$nowcast, f$ci_lower, f$ci_upper)
+  }, numeric(3)))
+  y <- r$actual
+  data.frame(rmse = sqrt(mean((p[, 1] - y)^2)),
+             ex2020 = sqrt(mean((p[!in_2020, 1] - y[!in_2020])^2)),
+             covered = sum(y >= p[, 2] & y <= p[, 3]))
+}))
+by_month <- rbind(by_month, mismatch)
+by_month <- cbind(
+  Months = c("One", "Two", "Three", "One, equation fitted to whole quarters",
+             "Two, equation fitted to whole quarters"),
+  round(by_month, 3)
+)
+write.csv(by_month, file.path(tab_dir, "months.csv"), row.names = FALSE)
+
 q <- r[in_2020, ]
 pandemic <- data.frame(
   Quarter = paste("2020", paste0("Q", 1:4)),
@@ -239,10 +276,12 @@ write.csv(pandemic, file.path(tab_dir, "pandemic.csv"), row.names = FALSE)
 
 # --- Numbers quoted in the text ---------------------------------------------
 cat("\n--- Numbers quoted in the paper\n")
-print(metrics); print(pandemic)
-covered <- with(r, actual >= ci_lower & actual <= ci_upper)
-cat(sprintf("intervals: %d of %d, %d of %d without 2020\n", sum(covered),
-            length(covered), sum(covered[!in_2020]), sum(!in_2020)))
+print(metrics); print(pandemic); print(by_month)
+k <- covered(bt$bridge)
+cat(sprintf("intervals: %d of %d, %d of %d without 2020\n", sum(k), length(k),
+            sum(k[!in_2020]), sum(!in_2020)))
+cat(sprintf("as at April 2026: RMSE %.2f, %.2f without 2020\n", rmse(bt$now),
+            rmse(bt$now, !in_2020)))
 cat(sprintf("rolling RMSE %.2f, %.2f without 2020\n", rmse(bt$rolling),
             rmse(bt$rolling, !in_2020)))
 print(cbind(dates[in_2020], bt$rolling$results[in_2020, 2:4]))

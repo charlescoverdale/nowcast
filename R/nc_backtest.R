@@ -6,6 +6,11 @@
 #' ending at *i*-1, then used to produce a nowcast for period *i*. The
 #' nowcast is compared against the actual value at period *i*.
 #'
+#' With data from [nc_align()], each past quarter is nowcast from the same months
+#' as the current one, so the errors are those to expect at this point in the
+#' quarter. Use the `months` argument of [nc_align()] to measure accuracy at
+#' other points.
+#'
 #' This is a **pseudo-real-time** exercise: it uses final revised data
 #' throughout, not the data that would have been available at each point
 #' in time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
@@ -17,16 +22,17 @@
 #' both residual variance and coefficient estimation uncertainty.
 #'
 #' Periods whose target is not yet published cannot be evaluated and are left
-#' out of the results. Autoregressive lags are matched by date, so the period
-#' after a missing row has no first lag and is left out as well.
+#' out of the results. So are periods without an indicator or a lag of the
+#' target. Lags are matched by date, so the period after a missing row has no
+#' first lag. Messages say how many periods are left out.
 #'
 #' @param formula A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
 #' @param data A data frame (or `nc_dataset`) with a `date` column.
 #' @param method Character. Currently only `"bridge"` is supported.
 #' @param ar_order Integer. Number of autoregressive lags of the target to
 #'   include (default 1). Set to 0 for a static bridge equation.
-#' @param start Integer. Minimum number of observations before the first
-#'   backtest evaluation (default 10).
+#' @param start Integer. Number of rows before the first period that is
+#'   evaluated (default 10).
 #' @param window Character. `"expanding"` (default) or `"rolling"`.
 #' @param window_size Integer. Number of observations in the rolling window
 #'   (ignored if `window = "expanding"`).
@@ -61,6 +67,7 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
                         window_size = 20L, alpha = 0.05) {
   window <- match.arg(window)
   method <- match.arg(method, "bridge")
+  target_name <- target_of(formula)
   validate_alpha(alpha)
   validate_whole(ar_order, "ar_order")
   validate_whole(start, "start", min = 1)
@@ -82,7 +89,7 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   dates <- sort(dates)
   if (ar_order > 0) validate_unique_dates(dates)
   index <- period_index(dates)
-  target_name <- as.character(formula[[2]])
+  validate_columns(formula, data)
   n <- nrow(data)
 
   if (start >= n) {
@@ -93,6 +100,13 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   k <- 0L
   ar_names <- ar_columns(ar_order)
   work_formula <- add_ar_terms(formula, ar_names)
+  fit_data <- data[, setdiff(names(data), "date"), drop = FALSE]
+  for (lag in seq_along(ar_names)) {
+    fit_data[[ar_names[lag]]] <- lag_by_period(data[[target_name]], index, lag)
+  }
+  all_vars <- all.vars(work_formula)
+  if ("." %in% all_vars) all_vars <- names(fit_data)
+  complete <- stats::complete.cases(fit_data[, all_vars, drop = FALSE])
 
   for (i in (start + 1):n) {
     # Nothing to compare the nowcast with
@@ -105,36 +119,15 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
       idx <- max(1L, i - window_size):(i - 1)
     }
 
-    train <- data[idx, , drop = FALSE]
+    train <- fit_data[idx[complete[idx]], , drop = FALSE]
+    if (nrow(train) < length(all_vars) + 1) next
 
-    # Build AR lags for training data
-    train_fit <- train[, setdiff(names(train), "date"), drop = FALSE]
-    for (lag in seq_along(ar_names)) {
-      train_fit[[ar_names[lag]]] <- lag_by_period(train_fit[[target_name]],
-                                                  index[idx], lag)
-    }
-
-    # Complete cases check
-    all_vars <- all.vars(work_formula)
-    train_cc <- stats::complete.cases(train_fit[, all_vars, drop = FALSE])
-    if (sum(train_cc) < length(all_vars) + 1) next
-
-    # Prepare newdata for period i
-    newdata_row <- data[i, setdiff(names(data), "date"), drop = FALSE]
-
-    # Skip if newdata has missing indicators
-    ind_vars <- all.vars(formula[[3]])
-    if (any(is.na(newdata_row[, ind_vars, drop = FALSE]))) next
-
-    # Add AR lags to newdata
-    for (lag in seq_along(ar_names)) {
-      newdata_row[[ar_names[lag]]] <- lag_by_period(data[[target_name]], index,
-                                                    lag, at = index[i])
-    }
-    if (any(is.na(newdata_row[, ar_names, drop = FALSE]))) next
+    # Lacks an indicator or a lag of the target
+    if (!complete[i]) next
+    newdata_row <- fit_data[i, , drop = FALSE]
 
     fit <- tryCatch(
-      stats::lm(work_formula, data = train_fit[train_cc, , drop = FALSE]),
+      stats::lm(work_formula, data = train),
       error = function(e) NULL
     )
     if (is.null(fit)) next
@@ -166,7 +159,14 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   }
 
   if (k == 0) {
-    cli_abort("No valid backtest evaluations could be produced.")
+    cli_abort(c(
+      "No period could be evaluated.",
+      "i" = "Each needs its indicators and lags, and at least {length(all_vars) + 1} complete periods before it."
+    ))
+  }
+  skipped <- n - start - unpublished - k
+  if (skipped > 0) {
+    cli_inform("Left out {skipped} period{?s} without all indicators and lags, or with too few periods before {?it/them}.")
   }
 
   results_df <- do.call(rbind, results[seq_len(k)])

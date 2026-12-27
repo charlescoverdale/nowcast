@@ -7,24 +7,27 @@ Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
 Description: Provides bridge equations with optional autoregressive terms for
     nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from
     higher-frequency indicators (e.g. monthly retail sales). Handles the
-    ragged-edge problem where different indicators have different publication
-    lags via mixed-frequency alignment. Includes pseudo-real-time evaluation
-    with expanding or rolling windows, and the Diebold-Mariano test for
+    ragged edge, where some indicators reach a month further than others, by
+    fitting the equation to the months of each quarter that are known when the
+    nowcast is made. Includes pseudo-real-time evaluation with expanding or
+    rolling windows, and the Diebold-Mariano test for
     comparing forecast accuracy following Harvey, Leybourne, and Newbold
     (1997) <doi:10.1016/S0169-2070(96)00719-4>. No API calls; designed to
     work with data from any source.
 License: MIT + file LICENSE
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 URL: https://charlescoverdale.github.io/nowcast/, https://github.com/charlescoverdale/nowcast
 BugReports: https://github.com/charlescoverdale/nowcast/issues
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports:
     cli (>= 3.6.0),
-    grDevices,
     graphics,
-    stats
+    grDevices,
+    rlang (>= 1.1.0),
+    stats,
+    utils
 Suggests:
     forecast,
     spelling,

@@ -11,7 +11,14 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
 knitr::include_graphics("figures/fig1_ragged_edge.pdf")
 
 
-## ----coeffs, fig.cap = "Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. The equation also has an intercept and one lag of GDP growth.", fig.alt = "A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.42, with an interval from 0.30 to 0.53. Industrial production is about 0.16 and retail sales about 0.15, both with intervals above zero. Consumer sentiment is about 0.01 and its interval includes zero."----
+## ----coverage-----------------------------------------------------------------
+cv <- read.csv("tables/coverage.csv")
+one <- cv[cv$Months == 1, ]
+two <- cv[cv$Months == 2, ]
+stopifnot(all(abs(cv$same - 95) < 2), all(cv$whole < cv$same))
+
+
+## ----coeffs, fig.cap = "Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. Retail sales and sentiment are measured over the first two months of each quarter. The equation also has an intercept and one lag of GDP growth.", fig.alt = "A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.35, with an interval from 0.22 to 0.48. Industrial production is about 0.18 and retail sales about 0.16, both with intervals above zero. Consumer sentiment is close to zero and its interval includes zero."----
 knitr::include_graphics("figures/fig4_coefficients.pdf")
 
 
@@ -27,8 +34,17 @@ knitr::kable(m,
              booktabs = TRUE, digits = 3, linesep = "")
 
 
-## ----window, fig.cap = "Nowcast errors from expanding and rolling windows, for the same four-indicator equation. The rolling window uses the preceding 40 quarters.", fig.alt = "A line chart of nowcast errors from 2012 to 2025. The two lines nearly coincide and stay within about two percentage points of zero, except in the second quarter of 2020, when the expanding-window error is about plus 2.7 and the rolling-window error about minus 12.8."----
+## ----window, fig.cap = "Nowcast errors from expanding and rolling windows, for the same four-indicator equation. The rolling window uses 40 quarters.", fig.alt = "A line chart of nowcast errors from 2012 to 2025. The two lines nearly coincide and stay within about two percentage points of zero, except in the second quarter of 2020, when the expanding-window error is about plus 2.7 and the rolling-window error about minus 12.8."----
 knitr::include_graphics("figures/fig3_window.pdf")
+
+
+## ----months-------------------------------------------------------------------
+mo <- read.csv("tables/months.csv", check.names = FALSE)
+names(mo) <- c("Months of data", "RMSE", "RMSE ex. 2020", "Inside interval")
+stopifnot(mo$RMSE[4] < mo$RMSE[1], mo$RMSE[5] < mo$RMSE[2])
+knitr::kable(mo,
+             caption = "The four-indicator equation with one, two, and three months of data in the quarter being nowcast. The last column counts the quarters, out of 56, whose growth was inside the 95 per cent interval. The last two rows put one or two months into an equation fitted to whole quarters.",
+             booktabs = TRUE, digits = 2, linesep = "")
 
 
 ## ----dm, fig.cap = "Root-mean-squared error in percentage points for two ways to prepare the indicators, with the Diebold-Mariano statistic and two-sided p-value for each pair. Positive statistics favour the growth of the quarterly average.", fig.alt = "A chart with two pairs of bars. Over all 56 quarters, averaging the monthly growth rates has an error of 0.95 and the growth of the quarterly average 0.59, with a p-value of 0.13. Over the 52 quarters without 2020 the errors are 0.45 and 0.44, with a p-value of 0.65."----

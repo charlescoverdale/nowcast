@@ -7,7 +7,7 @@
 \maketitle
 
 \abstract{%
-The nowcast package provides bridge-equation nowcasting in R. It estimates a low-frequency macroeconomic variable (typically quarterly GDP growth) before it is published, from higher-frequency indicators that arrive sooner, such as retail sales, industrial production, payrolls, and consumer sentiment. It aligns series of different frequencies and reports how far each one reaches, fits the bridge equation by least squares with optional lags of the target, and returns a nowcast of the first unpublished period with a prediction interval. Backtests over expanding or rolling windows measure out-of-sample accuracy on revised data, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction compares two sets of forecast errors. In an application to US GDP growth from 2012 to 2025 the bridge equation has little advantage over the historical mean in ordinary quarters and a large one in 2020. Averaging the monthly levels before taking growth rates, instead of after, lowers the error from 0.95 to 0.59 percentage points, again because of 2020. The package is pure R, imports only cli beyond base R, and is available on CRAN. This version of the paper describes development version 0.1.1.9000, which corrects errors in the CRAN release, 0.1.1.
+The nowcast package provides bridge-equation nowcasting in R. It estimates a low-frequency macroeconomic variable (typically quarterly GDP growth) before it is published, from higher-frequency indicators that arrive sooner, such as retail sales, industrial production, payrolls, and consumer sentiment. It aligns series of different frequencies, measures every quarter over the months known for the current one, fits the bridge equation by least squares with optional lags of the target, and returns a nowcast of the first unpublished period with a prediction interval. Backtests over expanding or rolling windows measure out-of-sample accuracy on revised data, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction compares two sets of forecast errors. In an application to US GDP growth from 2012 to 2025 the bridge equation has little advantage over the historical mean in ordinary quarters and a large one in 2020. Averaging the monthly levels before taking growth rates, instead of after, lowers the error from 0.95 to 0.59 percentage points, again because of 2020. The package is pure R, imports only cli and rlang beyond base R, and is available on CRAN. This version of the paper describes development version 0.1.1.9000, which corrects errors in the CRAN release, 0.1.1.
 }
 
 \section{Introduction}\label{introduction}
@@ -29,7 +29,8 @@ frames of dates and values, with no dependence on \CRANpkg{xts},
 
 Several R packages cover parts of this work. \CRANpkg{bridgr} estimates
 bridge and MIDAS-style equations, and forecasts the missing months of
-each indicator, which \CRANpkg{nowcast} does not do. \CRANpkg{midasr}
+each indicator. \CRANpkg{nowcast} instead fits the equation to the
+months that are known. \CRANpkg{midasr}
 \citep{ghysels2016midasr} covers mixed-data-sampling (MIDAS) regressions,
 with recursive and rolling forecasts. \CRANpkg{dfms} estimates dynamic
 factor models, including models that mix monthly and quarterly data.
@@ -88,7 +89,7 @@ rarely, and \citet{clark2007approximately} give an alternative.
 \subsection{Architecture}\label{architecture}
 
 \CRANpkg{nowcast} is pure R with no compiled code. It imports
-\CRANpkg{cli}, \code{grDevices}, \code{graphics}, and \code{stats}, and
+\CRANpkg{cli}, \CRANpkg{rlang}, and four packages that come with R, and
 needs R 4.1.0 or later.
 
 \subsection{Functions and classes}\label{functions-and-classes}
@@ -121,8 +122,7 @@ script downloads.
 \code{nc\_align()} takes a quarterly or annual target and one or more
 indicators, averages each indicator within the periods of the target,
 and returns the joined data. For each indicator it records how many
-observations went into each period, and it says when a period is
-incomplete. Periods after the last published target are kept, with a
+observations went into each period. Periods after the last published target are kept, with a
 missing value for the target: these are the periods to nowcast.
 
 \code{nc\_ragged\_edge()} lists the first and last date of each series
@@ -138,14 +138,38 @@ the last twelve months of the four indicators at the date of download.
 \caption{Months available for four US indicators when the data were downloaded in April 2026. Payrolls and industrial production reach March, and retail sales and sentiment stop in February. FRED carries the sentiment index one month late at its publisher's request.}\label{fig:ragged}
 \end{figure}
 
+\subsection{When the quarter is not over}\label{when-the-quarter-is-not-over}
+
+In April 2026 the first quarter had two months of retail sales and three
+of payrolls. An equation fitted to whole quarters describes the link
+between GDP and a three-month average, and a two-month average is not the
+same thing. \code{nc\_align()} therefore takes from every quarter only
+the months that are known in the first quarter after the last published
+target: here the first two months of retail sales and sentiment, and all
+three of payrolls and industrial production. A message says so. The
+equation is then fitted to what is known when the nowcast is made, and a
+backtest measures the accuracy of a nowcast made at that point in the
+quarter. The \code{months} argument sets the number by hand.
+
+This matters most for the prediction interval. In simulations with one
+month of data, 95 per cent intervals from an equation fitted to whole
+quarters held the outcome between 48 and
+90 per cent of the time, and with two months
+between 75 and 94. With the
+same months used in every quarter the range is
+94 to 96 per cent. The
+simulations have 60 quarters, an indicator that is either a monthly rate
+or a growing level, and three degrees of persistence.
+
 \subsection{Average first, then take growth rates}\label{average-first-then-take-growth-rates}
 
 GDP growth compares the average level of one quarter with the average
 level of the quarter before. An indicator should be treated in the same
 way: average its monthly levels to quarters, then take the growth rate.
-In the package this is \code{nc\_aggregate()} followed by
-\code{nc\_transform()}, which offers log differences, first differences,
-and standardisation.
+In the package this is the \code{transform} argument of
+\code{nc\_align()}, with \code{"log\_diff"} for growth in per cent and
+\code{"diff"} for a difference. When a quarter is not over, its known
+months are compared with the average of the whole quarter before.
 
 The other order, averaging the monthly growth rates, measures something
 else. The mean of the three monthly log changes in a quarter is a third
@@ -168,45 +192,45 @@ published target that has all its indicators, and a message names it.
 With the data of April 2026, that is the first quarter of 2026:
 
 \begin{verbatim}
-growth <- function(x) nc_transform(nc_aggregate(x), "log_diff")
 aligned <- nc_align(
   nc_transform(gdp, "log_diff"),
-  retail    = growth(retail),
-  indpro    = growth(indpro),
-  payrolls  = growth(payrolls),
-  sentiment = nc_transform(nc_aggregate(sentiment), "diff")
+  retail = retail, indpro = indpro, payrolls = payrolls,
+  sentiment = sentiment,
+  transform = c(retail = "log_diff", indpro = "log_diff",
+                payrolls = "log_diff", sentiment = "diff")
 )
+#> i Months of data in the quarter to be nowcast: retail (2 of 3) and
+#>   sentiment (2 of 3).
+#> i Every quarter uses the same months, so the interval allows for this.
 nc_bridge(target ~ retail + indpro + payrolls + sentiment, data = aligned)
 #> i Nowcast for 2026-01-01. The last published target is 2025-10-01.
 #> -- Nowcast (Bridge Equation) ----------------------------------------
-#> * Nowcast: 0.5792
-#> * SE: 0.4301
-#> * 95% CI: [-0.2753, 1.4338]
+#> * Nowcast: 0.583
+#> * SE: 0.454
+#> * 95% prediction interval: [-0.319, 1.485]
 #> * Target period: 2026-01-01
-#> * R-squared: 0.8991 | Obs: 95
+#> * R-squared: 0.8874 | Obs: 95
 \end{verbatim}
 
 Growth is in per cent on the previous quarter, not annualised. The
 interval is a prediction interval for GDP growth itself, and it assumes
-errors that are independent and of constant variance. Retail sales and
-sentiment have only two months of data for that quarter, and
-\code{nc\_aggregate()} says so.
+errors that are independent and of constant variance.
 
 Figure \ref{fig:coeffs} shows the coefficients of the four indicators.
-Payrolls have the largest, at 0.42: growth in quarterly payrolls that is
-one percentage point higher goes with GDP growth that is 0.42 points
+Payrolls have the largest, at 0.35: growth in quarterly payrolls that is
+one percentage point higher goes with GDP growth that is 0.35 points
 higher, holding the other indicators and last quarter's GDP growth
-fixed. Industrial production and retail sales follow at 0.16 and 0.15.
+fixed. Industrial production and retail sales follow at 0.18 and 0.16.
 The coefficient on sentiment, per index point, is not distinguishable
 from zero.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.42, with an interval from 0.30 to 0.53. Industrial production is about 0.16 and retail sales about 0.15, both with intervals above zero. Consumer sentiment is about 0.01 and its interval includes zero.},]{figures/fig4_coefficients} 
+{\centering \includegraphics[width=1\linewidth,alt={A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.35, with an interval from 0.22 to 0.48. Industrial production is about 0.18 and retail sales about 0.16, both with intervals above zero. Consumer sentiment is close to zero and its interval includes zero.},]{figures/fig4_coefficients} 
 
 }
 
-\caption{Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. The equation also has an intercept and one lag of GDP growth.}\label{fig:coeffs}
+\caption{Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. Retail sales and sentiment are measured over the first two months of each quarter. The equation also has an intercept and one lag of GDP growth.}\label{fig:coeffs}
 \end{figure}
 
 \section{Backtests}\label{backtests}
@@ -221,9 +245,10 @@ evaluations to the end of 2025.
 
 Two features make this easier than nowcasting in real time. The data are
 the revised figures of April 2026, not those available at each date. And
-each nowcast uses all three months of every indicator, so the errors
-below are those of a nowcast made once the quarter's indicators are
-complete. A nowcast made earlier in the quarter has less to go on.
+the backtests use all three months of every indicator
+(\code{months = 3}), so the errors below are those of a nowcast made once
+the quarter's indicators are complete. A later section looks at nowcasts
+made earlier.
 
 Figure \ref{fig:backtest} shows the result for the four-indicator
 equation. The nowcast follows the collapse and rebound of 2020. In other
@@ -281,9 +306,9 @@ within 0.02 of the four-indicator equation.
 Figure \ref{fig:window} compares the two types of window. The rolling
 window does worse, with an RMSE of 1.80 against 0.59. Almost all of the
 difference is the second quarter of 2020, when it gave a nowcast of
-\(-21.0\) per cent. The 40 quarters it was fitted to began in 2010, after
+\(-21.1\) per cent. The 40 quarters it was fitted to began in 2010, after
 the recession of 2008 and 2009, so it had no comparable fall to learn
-from. Without 2020 the two are close, at 0.49 and 0.44.
+from. Without 2020 the two are close, at 0.48 and 0.44.
 
 \begin{figure}[H]
 
@@ -291,8 +316,37 @@ from. Without 2020 the two are close, at 0.49 and 0.44.
 
 }
 
-\caption{Nowcast errors from expanding and rolling windows, for the same four-indicator equation. The rolling window uses the preceding 40 quarters.}\label{fig:window}
+\caption{Nowcast errors from expanding and rolling windows, for the same four-indicator equation. The rolling window uses 40 quarters.}\label{fig:window}
 \end{figure}
+
+\subsection{Earlier in the quarter}\label{earlier-in-the-quarter}
+
+\begin{table}
+
+\caption{\label{tab:months}The four-indicator equation with one, two, and three months of data in the quarter being nowcast. The last column counts the quarters, out of 56, whose growth was inside the 95 per cent interval. The last two rows put one or two months into an equation fitted to whole quarters.}
+\centering
+\begin{tabular}[t]{lrrr}
+\toprule
+Months of data & RMSE & RMSE ex. 2020 & Inside interval\\
+\midrule
+One & 0.83 & 0.43 & 52\\
+Two & 0.59 & 0.44 & 51\\
+Three & 0.59 & 0.44 & 52\\
+One, equation fitted to whole quarters & 0.55 & 0.43 & 53\\
+Two, equation fitted to whole quarters & 0.52 & 0.43 & 53\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table \ref{tab:months} repeats the backtest with less data. Two months
+do as well as three. With one month the RMSE is 0.83, and the difference is again 2020:
+in the second quarter the fall came in April and the recovery began
+in May. Without 2020 the first month does as well as the whole quarter.
+
+The last two rows make the same nowcasts from an equation fitted to whole
+quarters. On these data they do no worse. Their RMSEs are lower with 2020
+included and the same without it, and their intervals hold about as often. The simulations
+above show that this cannot be relied on.
 
 \section{Testing equal predictive accuracy}\label{testing-equal-predictive-accuracy}
 
@@ -370,17 +424,18 @@ their 95 per cent intervals, or 93 per cent.
   regressions see \CRANpkg{midasr} or \CRANpkg{bridgr}, and for dynamic
   factor models \CRANpkg{dfms}.
 \item
-  The missing months of an indicator are not forecast. A quarter with
-  one or two months of data is averaged over those months. Forecasters
-  often fill such gaps with a separate model, as
-  \CRANpkg{bridgr} does.
+  The missing months of an indicator are not forecast. The equation is
+  fitted to the months that are known, so the rest of each past quarter
+  goes unused. The alternative is to fill the gaps with a separate
+  model, as \CRANpkg{bridgr} does.
 \item
   Backtests use the data supplied. Unless the user supplies the figures
   available at each date, for example from the ALFRED database, they
   can overstate real-time accuracy.
 \item
   Standard errors and intervals assume independent errors of constant
-  variance. The Durbin-Watson statistic is returned as a check, and the
+  variance. A message says when a Breusch-Godfrey test finds errors that
+  are correlated from one quarter to the next, and the
   fitted \code{lm} object can be passed to other packages for robust
   errors.
 \item
@@ -406,7 +461,10 @@ indicators deserves as much care as choosing them.
 in month \(m\) of quarter \(t\), and
 \(\bar{X}_{j,t} = \frac{1}{3} \sum_{m=1}^{3} X_{j,t,m}\) its quarterly
 average. The regressor is
-\(x_{j,t} = 100 \, (\log \bar{X}_{j,t} - \log \bar{X}_{j,t-1})\). The mean
+\(x_{j,t} = 100 \, (\log \bar{X}_{j,t} - \log \bar{X}_{j,t-1})\). When only
+the first \(k\) months of the current quarter are known,
+\(\bar{X}_{j,t}\) is replaced in every quarter by the average of the first
+\(k\) months, and \(\bar{X}_{j,t-1}\) stays the average of all three. The mean
 of the monthly growth rates is instead
 \[\frac{100}{3} \left( \log X_{j,t,3} - \log X_{j,t-1,3} \right).\]
 For small changes, \(x_{j,t}\) is close to a weighted sum of five monthly
@@ -438,7 +496,10 @@ in both.
 
 In the package, \code{nc\_bridge()} dropped the quarter being nowcast
 and returned the fitted value for the last published one, so the
-earlier paper never showed a nowcast. The backtest results in that
+earlier paper never showed a nowcast. When the current quarter was not
+over, the equation was fitted to whole quarters and given the months to
+hand, which can make the interval too narrow. The rolling window used one
+quarter fewer than it was asked to. The backtest results in that
 version can be reproduced, but they came from averaging monthly growth
 rates, which is not how GDP growth is measured. This version averages
 levels first, which changes every result in the paper.

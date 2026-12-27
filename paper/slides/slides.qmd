@@ -85,7 +85,7 @@ forecasts missing months. nowcast joins alignment, backtest, and test.
 
 1. **Coverage**: alignment, bridge estimation, backtests, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction
 2. **Interface**: ten exported functions share the `nc_` prefix and take plain data frames
-3. **Few dependencies**: pure R, `cli` is the only import beyond base R, deterministic results, no bundled data
+3. **Few dependencies**: pure R, only `cli` and `rlang` beyond base R, deterministic results, no bundled data
 
 \vspace{0.5em}
 
@@ -112,8 +112,29 @@ development version from GitHub until the next release. 45 seconds.
 
 ::: notes
 Retail sales and sentiment stop a month before payrolls and industrial
-production. nc_align() keeps the unfinished quarter and says it is
-incomplete. 25 seconds.
+production. 25 seconds.
+:::
+
+
+
+## When the quarter is not over
+
+In April 2026, retail sales had **two months** of the first quarter.
+
+- An equation fitted to whole quarters describes a three-month average
+- `nc_align()` uses the first two months of retail sales in **every** quarter
+- The equation is then fitted to what is known when the nowcast is made
+
+\vspace{0.5em}
+
+In simulations with one month of data, 95 per cent intervals held the outcome:
+
+- Equation fitted to whole quarters: **48 to 90 per cent** of the time
+- Same months in every quarter: **94 to 96 per cent**
+
+::: notes
+The CRAN release does the first. On US GDP the two do about as well, so this
+is protection, not a gain in accuracy. 60 seconds.
 :::
 
 
@@ -134,7 +155,7 @@ US retail sales, second quarter of 2020:
 Averaging monthly growth rates only compares June with March, and ignores the path in between.
 
 ```r
-growth <- function(x) nc_transform(nc_aggregate(x), "log_diff")
+nc_align(gdp_growth, retail = retail, transform = "log_diff")
 ```
 
 ::: notes
@@ -159,7 +180,7 @@ rates. The two orders can differ in sign. 60 seconds.
 ::: notes
 The gap is the second quarter of 2020. The rolling window began in 2010,
 after the last recession, and gave a nowcast of minus 21 per cent. Without
-2020 the two are close, at 0.49 and 0.44. 45 seconds.
+2020 the two are close, at 0.48 and 0.44. 45 seconds.
 :::
 
 
@@ -226,7 +247,7 @@ Function families:
 - **Testing**: `nc_dm_test()`, HLN-corrected
 - **Dispatchers**: `nc_compute()`, `nc_available()`
 
-Deps: `cli`, `grDevices`, `graphics`, `stats`. R $\geq$ 4.1.0.
+Imports: `cli`, `rlang`, and packages that come with R. R $\geq$ 4.1.0.
 
 :::
 ::: {.column width="40%"}
@@ -249,10 +270,9 @@ Left lists the functions. Right gives the two classes. 30 seconds.
 ## Minimal working example
 
 ```r
-growth  <- function(x) nc_transform(nc_aggregate(x), "log_diff")
 aligned <- nc_align(nc_transform(gdp, "log_diff"),
-                    retail = growth(retail), indpro = growth(indpro),
-                    payrolls = growth(payrolls))
+                    retail = retail, indpro = indpro,
+                    payrolls = payrolls, transform = "log_diff")
 
 nc_bridge(target ~ retail + indpro + payrolls, data = aligned)
 #> i Nowcast for 2026-01-01. The last published target is 2025-10-01.
@@ -339,8 +359,8 @@ the historical mean is hard to beat. 60 seconds.
 ```
 
 ::: notes
-Payrolls lead, at 0.42. Industrial production and retail sales follow at
-0.16 and 0.15. Sentiment is not distinguishable from zero. 45 seconds.
+Payrolls lead, at 0.35. Industrial production and retail sales follow at
+0.18 and 0.16. Sentiment is not distinguishable from zero. 45 seconds.
 :::
 
 
@@ -348,7 +368,7 @@ Payrolls lead, at 0.42. Industrial production and retail sales follow at
 ## What nowcast does not do
 
 - **Bridge equations only**: no MIDAS regressions or dynamic factor models
-- **No forecasts of missing months**: an incomplete quarter is averaged over the months it has
+- **No forecasts of missing months**: the equation is fitted to the months that are known
 - **Revised data**: real-time evaluation needs the figures as they stood at each date, supplied by the user
 - **No data downloads**: use `fredr`, `readecb`, or `ons`
 - **Classical standard errors**: intervals assume independent errors of constant variance

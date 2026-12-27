@@ -188,13 +188,21 @@ add_ar_lags <- function(newdata, history, ar_order) {
 last_published <- function(y) max(which(!is.na(y)))
 
 # Aggregate values by period. Dates are sorted first, so that end-of-period
-# functions see the latest value last, and a period with no data is NA
-# whatever `fun` returns for an empty set.
+# functions see the latest value last. Missing values are left out, and a period
+# with no data is NA whatever `fun` returns for an empty set.
 aggregate_periods <- function(date, value, period, fun) {
   ord <- order(date)
   agg <- stats::aggregate(
     value[ord], by = list(date = period[ord]),
-    FUN = function(x) if (all(is.na(x))) NA_real_ else fun(x, na.rm = TRUE)
+    FUN = function(x) {
+      x <- x[!is.na(x)]
+      if (length(x) == 0) return(NA_real_)
+      out <- fun(x)
+      if (!is.numeric(out) || length(out) != 1) {
+        cli_abort("The function that combines observations must return one number.")
+      }
+      as.numeric(out)
+    }
   )
   names(agg) <- c("date", "value")
   agg
@@ -216,7 +224,6 @@ report_partial <- function(fun, message, detail) {
 # Construct a nowcast_result object
 new_nowcast_result <- function(nowcast, se = NA_real_, ci_lower = NA_real_,
                                 ci_upper = NA_real_, method, target_period,
-                                info_set_date = Sys.Date(),
                                 fitted_values = data.frame(),
                                 model = NULL, details = list(),
                                 alpha = 0.05) {
@@ -228,7 +235,6 @@ new_nowcast_result <- function(nowcast, se = NA_real_, ci_lower = NA_real_,
       ci_upper = ci_upper,
       method = method,
       target_period = target_period,
-      info_set_date = info_set_date,
       fitted_values = fitted_values,
       model = model,
       details = details,
@@ -240,7 +246,7 @@ new_nowcast_result <- function(nowcast, se = NA_real_, ci_lower = NA_real_,
 
 # Construct an nc_dataset object
 new_nc_dataset <- function(data, target_col, indicator_cols, target_freq,
-                            indicator_freq, availability) {
+                            indicator_freq, availability, months_used = NULL) {
   structure(
     list(
       data = data,
@@ -248,7 +254,8 @@ new_nc_dataset <- function(data, target_col, indicator_cols, target_freq,
       indicator_cols = indicator_cols,
       target_freq = target_freq,
       indicator_freq = indicator_freq,
-      availability = availability
+      availability = availability,
+      months_used = months_used
     ),
     class = "nc_dataset"
   )

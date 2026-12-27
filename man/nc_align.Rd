@@ -4,7 +4,14 @@
 \alias{nc_align}
 \title{Align Mixed-Frequency Time Series}
 \usage{
-nc_align(target, ..., freq_ratio = NULL, agg_fun = mean)
+nc_align(
+  target,
+  ...,
+  transform = NULL,
+  months = NULL,
+  freq_ratio = NULL,
+  agg_fun = mean
+)
 }
 \arguments{
 \item{target}{A data frame with columns \code{date} (Date) and \code{value} (numeric)
@@ -14,31 +21,45 @@ containing the quarterly or annual target variable (e.g. GDP growth).}
 Names are used as column names in the output; if unnamed, generic names
 are assigned.}
 
-\item{freq_ratio}{Integer. The number of high-frequency observations per
-low-frequency period, used to detect partial periods. The default
-(\code{NULL}) follows the frequency of each indicator: for monthly data, 3 with
-a quarterly target and 12 with an annual one.}
+\item{transform}{Optional. Turns indicators given as levels into changes on
+the previous period: \code{"log_diff"} for growth in per cent (100 times the
+change in logs) or \code{"diff"} for a difference. One value for every
+indicator, or a named vector such as
+\code{c(retail = "log_diff", rate = "diff")}. Default: use the values as given.}
 
-\item{agg_fun}{Function used to aggregate indicators to the target frequency
-(default \link{mean}).}
+\item{months}{Optional whole number. Use only the first \code{months} months of
+every period, for every indicator. The default sets it for each indicator,
+from the months it has in the first period after the last published
+target.}
+
+\item{freq_ratio}{Integer. The number of high-frequency observations in a
+complete low-frequency period, used to say when a period has gaps. The
+default (\code{NULL}) follows the frequency of each indicator: for monthly data,
+3 with a quarterly target and 12 with an annual one.}
+
+\item{agg_fun}{Function that turns the observations of a period into one
+number (default \link{mean}).}
 }
 \value{
 An \code{nc_dataset} object — a list with components:
 \describe{
 \item{data}{A data frame with \code{date} (first day of the quarter or year)
-plus columns for the target and each indicator.}
+plus columns for the target and each indicator. For each indicator,
+a column ending in \verb{_n_months} counts the observations used.}
 \item{target_col}{Name of the target column.}
 \item{indicator_cols}{Character vector of indicator column names.}
 \item{target_freq}{Detected frequency of the target series.}
 \item{indicator_freq}{Detected frequency of the indicator series.}
 \item{availability}{A data frame summarising data availability per
 series, from the series as supplied. See \code{\link[=nc_ragged_edge]{nc_ragged_edge()}}.}
+\item{months_used}{For each indicator, how many months of each period are
+used.}
 }
 }
 \description{
 Merges a quarterly or annual target series with one or more higher-frequency
-indicator series into a single aligned dataset. Indicators are aggregated to
-the frequency of the target using the specified function (default: mean).
+indicator series into a single aligned dataset. Indicators are averaged, or
+combined with another function, to the frequency of the target.
 }
 \details{
 Periods after the last one in \code{target} are kept when at least one indicator
@@ -48,30 +69,46 @@ has data for them, with \code{NA} for the target. These are the periods that
 The target must have one row per quarter or per year. An annual target is
 matched to calendar years. A target with a single row is taken to be
 quarterly.
+}
+\section{When the quarter is not over}{
 
-The default \code{agg_fun = mean} is appropriate for \strong{flow variables} measured
-as rates or indices (industrial production, CPI). For stock variables
-(interest rates, exchange rates), pass
-\code{agg_fun = function(x, ...) tail(x, 1)} to take end-of-period values. For flow variables in levels (total sales), use
-\code{agg_fun = sum} -- but note that \code{sum} will understate the true quarterly
-total for partial quarters at the ragged edge (a warning is emitted).
-Observations are sorted by date first, and a period in which an indicator
-has no data is \code{NA} whatever the function.
+Suppose the quarter to be nowcast has data for January only. By default every
+earlier quarter then uses its first month only as well, so that the equation
+is fitted to what is known when the nowcast is made. Its interval then allows
+for the missing months, and \code{\link[=nc_backtest]{nc_backtest()}} measures the accuracy of a nowcast
+made at that point in the quarter. Each indicator has its own cut-off, and a
+message gives it.
 
-Average the levels of an indicator \strong{before} taking growth rates. GDP
-growth compares one quarter's average level with the last, and the mean of
+Fitting to complete quarters instead, and feeding in the one month, gives
+intervals that can be too narrow. In simulations with one month of data, 95
+percent intervals made that way held the true value between 48 and 90 percent
+of the time (\code{paper/coverage.R} in the GitHub repository). On US GDP from 2012
+to 2025 the two do about equally well.
+
+Use \code{months} to set the cut-off yourself, for example to see how accuracy
+improves as each month arrives.
+}
+
+\section{Levels and growth rates}{
+
+GDP growth compares one quarter's average level with the last. The mean of
 three monthly growth rates does not: it is a third of the change from the
 last month of one quarter to the last month of the next. The two can differ
-in sign when a series falls and recovers within a quarter. Use
-\code{\link[=nc_aggregate]{nc_aggregate()}} on the levels, then \code{\link[=nc_transform]{nc_transform()}}, and give the
-resulting quarterly series to \code{nc_align()}, as in the second example.
-
-When a quarter has fewer than \code{freq_ratio} monthly observations (a partial
-quarter at the ragged edge), the aggregation proceeds on the available
-data and a message is emitted. The \code{n_months} column in the output data
-frame records how many observations contributed to each quarterly value
-for each indicator.
+in sign when a series falls and recovers within a quarter. So give monthly
+\emph{levels} and ask for the change with \code{transform}. It compares the average for
+the quarter, or for its first months, with the average of the whole quarter
+before.
 }
+
+\section{Other ways to combine observations}{
+
+\code{agg_fun = mean} suits rates, indices and growth. For the last value of a
+quarter use \code{agg_fun = function(x) tail(x, 1)}, and for a total,
+\code{agg_fun = sum}. Observations are sorted by date first, missing values are
+left out, and a period in which an indicator has no data is \code{NA} whatever
+the function.
+}
+
 \examples{
 # Create synthetic quarterly target and monthly indicators
 target <- data.frame(
@@ -84,11 +121,11 @@ ind1 <- data.frame(
 )
 aligned <- nc_align(target, indicator1 = ind1)
 
-# From monthly levels: average to quarters first, then take growth rates
+# Monthly levels to January 2024: quarterly growth from the first month of
+# each quarter
 sales <- data.frame(
-  date = seq(as.Date("2019-10-01"), as.Date("2023-12-01"), by = "month"),
-  value = 100 * exp(cumsum(rnorm(51, 0.003, 0.01)))
+  date = seq(as.Date("2019-10-01"), as.Date("2024-01-01"), by = "month"),
+  value = 100 * exp(cumsum(rnorm(52, 0.003, 0.01)))
 )
-sales_growth <- nc_transform(nc_aggregate(sales), "log_diff")
-nc_align(target, sales = sales_growth)
+nc_align(target, sales = sales, transform = "log_diff")
 }

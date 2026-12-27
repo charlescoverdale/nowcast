@@ -11,7 +11,8 @@ nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 
 \item{to}{Character. Target frequency: \code{"quarterly"} or \code{"annual"}.}
 
-\item{fun}{Function used for aggregation (default \link{mean}).}
+\item{fun}{Function that turns the observations of a period into one number
+(default \link{mean}).}
 }
 \value{
 A data frame with columns \code{date} and \code{value} at the target frequency.
@@ -22,17 +23,14 @@ For example, convert monthly data to quarterly by taking the mean, sum,
 or last observation.
 }
 \details{
-The default aggregation function is \link{mean}, which is appropriate for
-\strong{flow variables} measured as rates or indices (e.g. industrial production,
-CPI).
-For flow variables measured in levels (e.g. total retail sales), use
-\code{fun = sum}. For \strong{stock variables} (e.g. interest rates, exchange
-rates), use \code{fun = function(x, ...) tail(x, 1)} to take the
-end-of-period value.
+The default, \link{mean}, suits rates and indices. For a total, use \code{fun = sum}.
+For the last value of each period, use \code{fun = function(x) tail(x, 1)}.
 
-For a growth rate, aggregate the levels first and then use
-\code{\link[=nc_transform]{nc_transform()}}. The mean of monthly growth rates is not the growth of the
-quarterly average; see \code{\link[=nc_align]{nc_align()}}.
+To prepare monthly indicators for a nowcast, give them to \code{\link[=nc_align]{nc_align()}} as they
+are: it allows for a quarter that is not over, and this function does not.
+For the growth of a quarterly average, aggregate the levels first and then
+use \code{\link[=nc_transform]{nc_transform()}}. The mean of monthly growth rates is something else; see
+\code{\link[=nc_align]{nc_align()}}.
 
 Observations are sorted by date first. A period with no data is \code{NA}
 whatever the function. For monthly or quarterly data, a message (a warning

@@ -1,6 +1,6 @@
 # nowcast
 
-> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Install with `install.packages("nowcast")`.
+> Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Handles the ragged edge, where some indicators reach a month further than others, by fitting the equation to the months of each quarter that are known when the nowcast is made. Includes pseudo-real-time evaluation with expanding or rolling windows, and the Diebold-Mariano test for comparing forecast accuracy following Harvey, Leybourne, and Newbold (1997) <doi:10.1016/S0169-2070(96)00719-4>. No API calls; designed to work with data from any source. Install with `install.packages("nowcast")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/nowcast/main/llms-full.txt
 
@@ -19,9 +19,11 @@ Version: 0.1.1.9000. License: MIT.
 - [`nc_ragged_edge()`](https://charlescoverdale.github.io/nowcast/reference/nc_ragged_edge.html): Summarise Ragged-Edge Data Availability
 - [`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.html): Stationarity Transformations
 
+## Guides
+
+
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/nowcast/reference/)
 - [GitHub](https://github.com/charlescoverdale/nowcast)
 - [CRAN](https://CRAN.R-project.org/package=nowcast)
-

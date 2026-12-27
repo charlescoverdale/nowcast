@@ -1,0 +1,223 @@
+---
+output: github_document
+---
+
+<!-- README.md is built from README.Rmd. Edit that file. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-", dpi = 150)
+options(width = 90)
+fmt <- function(x, d = 1) formatC(x, format = "f", digits = d)
+```
+
+# nowcast
+
+[![CRAN status](https://www.r-pkg.org/badges/version/nowcast)](https://CRAN.R-project.org/package=nowcast) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/nowcast)](https://CRAN.R-project.org/package=nowcast) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/nowcast)](https://CRAN.R-project.org/package=nowcast) [![R-CMD-check](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
+**nowcast** is an R package for economic nowcasting. It estimates the current state of a macroeconomic variable (like GDP) before the official figure is released, using monthly indicators that are available sooner.
+
+## Why nowcasting?
+
+US GDP is first published about four weeks after the quarter ends. Monthly figures for payrolls, retail sales and industrial production arrive while the quarter is still under way. Nowcasting uses them to estimate GDP growth now, before the official number appears.
+
+The core difficulty is the **ragged edge**. Indicators come out with different delays, so on any given day payrolls may reach March while retail sales stop in February. Average whatever months you have, and the current quarter is measured differently from every quarter the model was fitted to.
+
+**nowcast** deals with that when it lines the series up, estimates a bridge equation (a regression of quarterly growth on monthly indicators averaged to quarters), and tests how well the same nowcast would have done in the past.
+
+## How does nowcast compare to other packages?
+
+| | **nowcast** | [**bridgr**](https://CRAN.R-project.org/package=bridgr) | [**midasr**](https://CRAN.R-project.org/package=midasr) | [**dfms**](https://CRAN.R-project.org/package=dfms) |
+|---|---|---|---|---|
+| Model | Bridge equation | Bridge and MIDAS-style equations | MIDAS regressions | Dynamic factor models |
+| When the quarter is not over | Uses the same months of every quarter | Forecasts the missing months | You choose the lags | Kalman filter fills the gaps |
+| Backtest in one call | Yes | No | Yes | No |
+| Test of equal accuracy | Yes | No | No | No |
+
+Use `midasr` or `dfms` if you want those models, and `bridgr` if you want the missing months forecast. `nowcast` is for getting from raw series to a bridge equation, and to evidence of how far to trust it, in a few lines.
+
+## Installation
+
+```r
+install.packages("nowcast")
+
+# Or install the development version from GitHub
+# install.packages("devtools")
+devtools::install_github("charlescoverdale/nowcast")
+```
+
+This page describes the development version, whose results differ from the version on CRAN. The [change log](https://charlescoverdale.github.io/nowcast/news/) says how.
+
+## Example: US GDP in early 2026
+
+The data are US series from [FRED](https://fred.stlouisfed.org/) since 2002, as they stood in April 2026.
+
+```{r data, eval = FALSE}
+library(nowcast)
+
+read_series <- function(id) {
+  url <- "https://raw.githubusercontent.com/charlescoverdale/nowcast/main/paper/data/"
+  d <- read.csv(paste0(url, id, ".csv"))
+  data.frame(date = as.Date(d[[1]]), value = d[[2]])
+}
+gdp      <- nc_transform(read_series("GDPC1"), "log_diff")  # quarterly growth, per cent
+gdp      <- gdp[gdp$date >= as.Date("2002-01-01"), ]
+payrolls <- read_series("PAYEMS")
+industry <- read_series("INDPRO")
+retail   <- read_series("RSAFS")
+```
+
+```{r, include = FALSE}
+library(nowcast)
+read_series <- function(id) {
+  d <- read.csv(file.path("paper", "data", paste0(id, ".csv")))
+  data.frame(date = as.Date(d[[1]]), value = d[[2]])
+}
+gdp      <- nc_transform(read_series("GDPC1"), "log_diff")
+gdp      <- gdp[gdp$date >= as.Date("2002-01-01"), ]
+payrolls <- read_series("PAYEMS")
+industry <- read_series("INDPRO")
+retail   <- read_series("RSAFS")
+```
+
+### 1. Line up the series
+
+GDP stops at the end of 2025. Give the indicators as levels and ask for growth rates, and `nc_align()` compares quarterly averages, as GDP growth does:
+
+```{r align}
+aligned <- nc_align(gdp, payrolls = payrolls, industry = industry, retail = retail,
+                    transform = "log_diff")
+nc_ragged_edge(aligned)
+```
+
+```{r, include = FALSE}
+stopifnot(identical(aligned$months_used, c(payrolls = 3, industry = 3, retail = 2)))
+```
+
+Retail sales stop in February. So `nc_align()` measures them over the first two months of *every* quarter, and the equation is fitted to what is known today.
+
+### 2. Nowcast the quarter
+
+```{r bridge}
+now <- nc_bridge(target ~ payrolls + industry + retail, data = aligned)
+now
+```
+
+```{r, include = FALSE}
+stopifnot(now$target_period == as.Date("2026-01-01"))
+```
+
+GDP is estimated to have grown by `r fmt(now$nowcast)` per cent in the first quarter of 2026, with a 95 per cent prediction interval from `r fmt(now$ci_lower)` to `r fmt(now$ci_upper)`. By default the equation includes last quarter's growth too (`ar_order = 1`). `summary(now)` shows the coefficients.
+
+### 3. Would it have worked?
+
+`nc_backtest()` goes back through the sample. At each quarter it fits the equation to earlier quarters only, and nowcasts the next one:
+
+```{r backtest, fig.width = 8, fig.height = 4, fig.cap = "", fig.alt = "Line chart of US quarterly GDP growth and the nowcast made for each quarter from 2012 to 2025. The two are close in most quarters, and the nowcast follows the fall and rebound of 2020."}
+bt <- nc_backtest(target ~ payrolls + industry + retail, data = aligned, start = 40)
+bt
+par(mar = c(3, 4, 3, 1))
+plot(bt, main = "US GDP growth and its nowcast", ylab = "Per cent on the previous quarter")
+```
+
+```{r, include = FALSE}
+r <- bt$results
+normal <- format(r$date, "%Y") != "2020"
+rmse <- function(e) sqrt(mean(e^2))
+means <- vapply(r$date, function(d) mean(gdp$value[gdp$date < d] ), 0)
+mean_error <- means - r$actual
+stopifnot(rmse(mean_error) > 2 * rmse(r$error), rmse(mean_error[normal]) < 1.15 * rmse(r$error[normal]),
+          rmse(mean_error[normal]) > rmse(r$error[normal]))
+```
+
+The nowcast followed the collapse and rebound of 2020: over all `r nrow(r)` quarters its root-mean-squared error is `r fmt(rmse(r$error), 2)` points, against `r fmt(rmse(mean_error), 2)` for simply guessing the average growth so far. Leave 2020 out and the gap nearly closes, at `r fmt(rmse(r$error[normal]), 2)` against `r fmt(rmse(mean_error[normal]), 2)`. In ordinary quarters the average is hard to beat, and it is worth knowing that before you quote a nowcast.
+
+### 4. Which indicators earn their place?
+
+Backtest two versions and test whether their errors differ:
+
+```{r dm}
+jobs   <- nc_backtest(target ~ payrolls, data = aligned, start = 40)
+output <- nc_backtest(target ~ industry + retail, data = aligned, start = 40)
+
+rbind(jobs = jobs$metrics, output = output$metrics)
+nc_dm_test(jobs$results$error, output$results$error)$p_value
+```
+
+```{r, include = FALSE}
+p <- nc_dm_test(jobs$results$error, output$results$error)$p_value
+stopifnot(p > 0.1)
+```
+
+The test cannot tell the two apart. It needs models that are not nested: neither may contain all the terms of the other.
+
+### 5. How much does waiting for more data help?
+
+Set the number of months by hand to see how accuracy changes through the quarter:
+
+```{r months}
+rows <- lapply(1:3, function(m) {
+  a <- nc_align(gdp, payrolls = payrolls, industry = industry, retail = retail,
+                transform = "log_diff", months = m)
+  nc_backtest(target ~ payrolls + industry + retail, data = a, start = 40)$metrics
+})
+cbind(months = 1:3, do.call(rbind, rows))
+```
+
+```{r, include = FALSE}
+e <- vapply(rows, function(x) x$rmse, 0)
+stopifnot(e[1] > 1.3 * e[2], abs(e[3] / e[2] - 1) < 0.1)
+```
+
+The second month brings a large gain, and the third very little.
+
+## Functions
+
+| Function | Description |
+|---|---|
+| `nc_align()` | Line up a quarterly or annual target with its indicators |
+| `nc_ragged_edge()` | How far each series reaches |
+| `nc_aggregate()` | Average a series to quarters or years |
+| `nc_transform()` | Growth rates, differences and standardised values |
+| `nc_bridge()` | Bridge equation, nowcast and prediction interval |
+| `nc_backtest()` | Accuracy in past quarters, with an expanding or rolling window |
+| `nc_evaluate()` | Root-mean-squared error, mean absolute error and bias |
+| `nc_dm_test()` | Diebold-Mariano test of equal accuracy |
+| `nc_compute()`, `nc_available()` | Call a method by its name |
+
+Results have `print()`, `summary()` and `plot()` methods, and a fitted nowcast has `predict()`.
+
+## What to keep in mind
+
+- **Revised data.** Unless you supply the figures as they stood at each date, for example from [ALFRED](https://alfred.stlouisfed.org/), a backtest uses revised ones and can look better than real time was.
+- **Intervals** assume errors that are independent and of constant variance. `nc_bridge()` says so when it finds correlation over time.
+- **The Diebold-Mariano test** uses the small-sample correction of Harvey, Leybourne and Newbold (1997), and matches `forecast::dm.test()`.
+
+A [working paper](https://charlescoverdale.github.io/publications/nowcast/) describes the package and applies it to US GDP with four indicators.
+
+## References
+
+- Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to forecast the euro area GDP. *International Journal of Forecasting*, 20(3), 447-460.
+- Banbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013). Now-casting and the real-time data flow. *ECB Working Paper* 1564.
+- Clark, T. E. and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *Journal of Econometrics*, 138(1), 291-311.
+- Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253-263.
+- Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality of prediction mean squared errors. *International Journal of Forecasting*, 13(2), 281-291.
+
+## Related packages
+
+| Package | What it adds |
+|---|---|
+| [fred](https://github.com/charlescoverdale/fred) | US series from the Federal Reserve Bank of St. Louis |
+| [ons](https://github.com/charlescoverdale/ons) | UK series from the Office for National Statistics |
+| [boe](https://github.com/charlescoverdale/boe) | Interest rates and credit from the Bank of England |
+| [readecb](https://github.com/charlescoverdale/readecb) | Euro area series from the European Central Bank |
+| [inflationkit](https://github.com/charlescoverdale/inflationkit) | Inflation: decomposition, persistence and the Phillips curve |
+
+Please report problems at [GitHub Issues](https://github.com/charlescoverdale/nowcast/issues).
+
+## Licence
+
+MIT
+
+## Keywords
+
+nowcasting, GDP, macroeconomics, bridge equations, mixed frequency, economic forecasting, real-time data, ragged edge, time series, R package

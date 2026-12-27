@@ -29,7 +29,7 @@ nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 
 - `data`: A data frame with columns `date` (Date) and `value` (numeric).
 - `to`: Character. Target frequency: `"quarterly"` or `"annual"`.
-- `fun`: Function used for aggregation (default mean).
+- `fun`: Function that turns the observations of a period into one number (default mean).
 
 **Returns**
 
@@ -52,45 +52,63 @@ nc_aggregate(monthly, to = "annual", fun = sum)
 
 **Align Mixed-Frequency Time Series**
 
-Merges a quarterly target series with one or more higher-frequency indicator series into a single aligned dataset. Monthly indicators are aggregated to the quarterly frequency using the specified function (default: mean).
+Merges a quarterly or annual target series with one or more higher-frequency indicator series into a single aligned dataset. Indicators are averaged, or combined with another function, to the frequency of the target.
 
 **Usage**
 
 ```r
-nc_align(target, ..., freq_ratio = 3L, agg_fun = mean)
+nc_align(
+  target,
+  ...,
+  transform = NULL,
+  months = NULL,
+  freq_ratio = NULL,
+  agg_fun = mean
+)
 ```
 
 **Arguments**
 
-- `target`: A data frame with columns `date` (Date) and `value` (numeric) containing the quarterly target variable (e.g. GDP growth).
+- `target`: A data frame with columns `date` (Date) and `value` (numeric) containing the quarterly or annual target variable (e.g. GDP growth).
 - `...`: One or more data frames, each with columns `date` and `value`. Names are used as column names in the output; if unnamed, generic names are assigned.
-- `freq_ratio`: Integer. The number of high-frequency observations per low-frequency period (default 3 for monthly-to-quarterly).
-- `agg_fun`: Function used to aggregate indicators to the target frequency (default mean).
+- `transform`: Optional. Turns indicators given as levels into changes on the previous period: `"log_diff"` for growth in per cent (100 times the change in logs) or `"diff"` for a difference. One value for every indicator, or a named vector such as `c(retail = "log_diff", rate = "diff")`. Default: use the values as given.
+- `months`: Optional whole number. Use only the first `months` months of every period, for every indicator. The default sets it for each indicator, from the months it has in the first period after the last published target.
+- `freq_ratio`: Integer. The number of high-frequency observations in a complete low-frequency period, used to say when a period has gaps. The default (`NULL`) follows the frequency of each indicator: for monthly data, 3 with a quarterly target and 12 with an annual one.
+- `agg_fun`: Function that turns the observations of a period into one number (default mean).
 
 **Returns**
 
 An `nc_dataset` object — a list with components:
 
-- `data`: A data frame with `date` (quarter start dates) plus columns for the target and each indicator.
+- `data`: A data frame with `date` (first day of the quarter or year) plus columns for the target and each indicator. For each indicator, a column ending in _n_months counts the observations used.
 - `target_col`: Name of the target column.
 - `indicator_cols`: Character vector of indicator column names.
 - `target_freq`: Detected frequency of the target series.
 - `indicator_freq`: Detected frequency of the indicator series.
-- `availability`: A data frame summarising data availability per series.
+- `availability`: A data frame summarising data availability per series, from the series as supplied. See `nc_ragged_edge()`.
+- `months_used`: For each indicator, how many months of each period are used.
 
 **Example**
 
 ```r
 # Create synthetic quarterly target and monthly indicators
 target <- data.frame(
-  date = as.Date(paste0(2020:2023, "-01-01")),
-  value = c(0.5, -0.3, 0.8, 0.2)
+  date = seq(as.Date("2020-01-01"), by = "quarter", length.out = 16),
+  value = rnorm(16, 0.5, 0.4)
 )
 ind1 <- data.frame(
   date = seq(as.Date("2020-01-01"), as.Date("2023-12-01"), by = "month"),
   value = rnorm(48)
 )
 aligned <- nc_align(target, indicator1 = ind1)
+
+# Monthly levels to January 2024: quarterly growth from the first month of
+# each quarter
+sales <- data.frame(
+  date = seq(as.Date("2019-10-01"), as.Date("2024-01-01"), by = "month"),
+  value = 100 * exp(cumsum(rnorm(52, 0.003, 0.01)))
+)
+nc_align(target, sales = sales, transform = "log_diff")
 ```
 
 ---
@@ -146,7 +164,7 @@ nc_backtest(
 - `data`: A data frame (or `nc_dataset`) with a `date` column.
 - `method`: Character. Currently only `"bridge"` is supported.
 - `ar_order`: Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation.
-- `start`: Integer. Minimum number of observations before the first backtest evaluation (default 10).
+- `start`: Integer. Number of rows before the first period that is evaluated (default 10).
 - `window`: Character. `"expanding"` (default) or `"rolling"`.
 - `window_size`: Integer. Number of observations in the rolling window (ignored if `window = "expanding"`).
 - `alpha`: Numeric. Significance level for prediction intervals (default 0.05).
@@ -181,7 +199,7 @@ bt
 
 **Bridge Equation Nowcast**
 
-Estimate a bridge equation via OLS and produce a nowcast for the current or specified period. Bridge equations translate higher-frequency indicators (e.g. monthly) into estimates of a lower-frequency target (e.g. quarterly GDP). Following standard central bank practice (Baffigi et al. 2004, Runstler and Sedillot 2003), an autoregressive term for the target variable can be included via the `ar_order` argument.
+Estimate a bridge equation via OLS and produce a nowcast for the current or specified period. Bridge equations translate higher-frequency indicators (e.g. monthly) into estimates of a lower-frequency target (e.g. quarterly GDP). They are a traditional nowcasting tool in policy institutions (Banbura et al. 2013). An autoregressive term for the target variable can be included via the `ar_order` argument.
 
 **Usage**
 
@@ -191,15 +209,15 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 
 **Arguments**
 
-- `formula`: A formula with the target variable on the left-hand side and indicator variables on the right (e.g. `target ~ ind1 + ind2`).
+- `formula`: A formula with the target variable on the left-hand side and indicator variables on the right (e.g. `target ~ ind1 + ind2`). The left-hand side is the name of a column: transform the target beforehand.
 - `data`: A data frame (or `nc_dataset`) containing the variables in `formula` plus a `date` column.
-- `newdata`: A one-row data frame with indicator values for the nowcast period. If `NULL`, the last complete row of `data` is used.
+- `newdata`: A one-row data frame with indicator values for the nowcast period. Without a `date` column it is taken to be for the period after the last published target. If `NULL`, the period is chosen from `data` as described above.
 - `ar_order`: Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation with no AR terms.
 - `alpha`: Numeric. Significance level for prediction intervals (default 0.05).
 
 **Returns**
 
-A `nowcast_result` object.
+A `nowcast_result` object. `target_period` is the period of the nowcast.
 
 **Example**
 
@@ -212,6 +230,7 @@ d <- data.frame(
   ind1 = cumsum(rnorm(10, 0.4, 0.2)),
   ind2 = cumsum(rnorm(10, 0.3, 0.4))
 )
+d$gdp[10] <- NA # 2024 is not yet published
 nc_bridge(gdp ~ ind1 + ind2, data = d)
 ```
 
@@ -283,7 +302,7 @@ nc_dm_test(
 
 **Returns**
 
-A list with components `statistic`, `p_value`, `alternative`, `method`, `varestimator` (the estimator actually used), and `n`.
+A list with components `statistic`, `p_value`, `alternative`, `method`, `varestimator` (the estimator actually used), and `n` (the number of pairs used).
 
 **Example**
 
@@ -343,7 +362,12 @@ nc_ragged_edge(data)
 
 **Returns**
 
-A data frame with columns `series`, `first_date`, `last_date`, `n_obs`, and `n_missing`.
+A data frame with columns:
+
+- `series`: Name of the series.
+- `first_date, last_date`: First and last date with a value.
+- `n_obs`: Number of values.
+- `n_missing`: For a data frame, rows without a value. For an `nc_dataset`, gaps in the aligned periods: quarters (or years) without a value for the target, and months without a value for an indicator. Indicators that are not monthly or more frequent are counted in quarters (or years) too.
 
 **Example**
 
@@ -377,7 +401,7 @@ nc_transform(data, method = c("diff", "log_diff", "standardize"))
 **Arguments**
 
 - `data`: A data frame with columns `date` and `value`, or a numeric vector.
-- `method`: Character. One of `"diff"` (first difference), `"log_diff"` (log first difference, i.e. percentage growth rate), or `"standardize"` (zero mean, unit variance).
+- `method`: Character. One of `"diff"` (first difference), `"log_diff"` (100 times the first difference of the logs, close to growth in per cent when growth is small), or `"standardize"` (zero mean, unit variance).
 
 **Returns**
 

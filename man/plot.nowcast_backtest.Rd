@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{A \code{nowcast_backtest} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot]{plot()}}.}
+\item{...}{Settings for \code{\link[=plot]{plot()}}, such as \code{main}, \code{ylab} or \code{ylim}.}
 }
 \value{
 The input object, invisibly.

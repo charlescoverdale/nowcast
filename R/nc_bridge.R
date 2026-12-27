@@ -24,21 +24,25 @@
 #' coefficients, evaluated against a *t* distribution with appropriate degrees
 #' of freedom.
 #'
-#' When `ar_order > 0`, the model includes a lagged dependent variable.
-#' The reported standard errors assume homoskedastic, serially uncorrelated
-#' errors. If residuals exhibit autocorrelation (indicated by the Durbin-Watson
-#' statistic in `details$dw_stat`), consider extracting the fitted model via
-#' `result$model` and applying HAC standard errors from the
-#' \pkg{sandwich} package.
+#' The interval assumes errors of constant variance that are not correlated over
+#' time. A Breusch-Godfrey test at one lag checks the second part, and a message
+#' says when it finds correlation at the 5 percent level. More lags of the
+#' target (`ar_order`) often remove it. The p-value is in `details$bg_p_value`.
+#'
+#' The interval also assumes that the indicators were measured in the same way in
+#' every period. [nc_align()] sees to that when the current quarter is not over.
+#' A message says when the period being nowcast has fewer observations than the
+#' others.
 #'
 #' @param formula A formula with the target variable on the left-hand side
-#'   and indicator variables on the right (e.g. `target ~ ind1 + ind2`).
+#'   and indicator variables on the right (e.g. `target ~ ind1 + ind2`). The
+#'   left-hand side is the name of a column: transform the target beforehand.
 #' @param data A data frame (or `nc_dataset`) containing the variables in
 #'   `formula` plus a `date` column.
 #' @param newdata A one-row data frame with indicator values for the nowcast
 #'   period. Without a `date` column it is taken to be for the period after the
 #'   last published target. If `NULL`, the period is chosen from `data` as
-#'   described below.
+#'   described above.
 #' @param ar_order Integer. Number of autoregressive lags of the target to
 #'   include (default 1). Set to 0 for a static bridge equation with no
 #'   AR terms.
@@ -72,12 +76,7 @@
 #' }
 nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
                       alpha = 0.05) {
-  if (!inherits(formula, "formula")) {
-    cli_abort("{.arg formula} must be a formula.")
-  }
-  if (length(formula) < 3) {
-    cli_abort("{.arg formula} must be two-sided (e.g. {.code y ~ x}).")
-  }
+  target_name <- target_of(formula)
 
   # Extract data from nc_dataset
   if (inherits(data, "nc_dataset")) {
@@ -87,13 +86,16 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
   validate_has_rows(data, "data")
   validate_alpha(alpha)
   validate_whole(ar_order, "ar_order")
-  if (!is.null(newdata)) validate_data_frame(newdata, "newdata")
-
-  # Get target name from formula
-  target_name <- as.character(formula[[2]])
-  if (!target_name %in% names(data)) {
-    cli_abort("Target variable {.field {target_name}} not found in {.arg data}.")
+  if (!is.null(newdata)) {
+    validate_data_frame(newdata, "newdata")
+    if (nrow(newdata) != 1) {
+      cli_abort(c(
+        "{.arg newdata} must have one row.",
+        "i" = "Use {.fn predict} on the result for several."
+      ))
+    }
   }
+  validate_columns(formula, data)
 
   # Sort by date, so that lags and the last row mean what they say
   has_dates <- "date" %in% names(data)
@@ -128,6 +130,13 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
 
   # Fit model on complete cases
   cc <- stats::complete.cases(fit_data[, all.vars(formula), drop = FALSE])
+  needed <- length(attr(stats::terms(formula, data = fit_data), "term.labels")) + 2
+  if (sum(cc) <= needed) {
+    cli_abort(c(
+      "Too few periods to fit the equation.",
+      "x" = "{sum(cc)} {?has/have} the target, every indicator and every lag. It needs more than {needed}."
+    ))
+  }
   fit <- tryCatch(
     stats::lm(formula, data = fit_data[cc, , drop = FALSE]),
     error = function(e) {
@@ -138,6 +147,10 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       ))
     }
   )
+
+  if (fit$df.residual < 1) {
+    cli_abort("Too few periods to fit the equation: {sum(cc)} for {length(stats::coef(fit))} coefficients.")
+  }
 
   # Warn if any coefficients are NA (rank-deficient)
   if (any(is.na(stats::coef(fit)))) {
@@ -160,6 +173,7 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
     row <- choose_period(ready, last, dates)
     newdata <- fit_data[row, , drop = FALSE]
     target_period <- dates[row]
+    report_fewer_months(data, pred_vars, row, cc)
   } else {
     newdata <- add_ar_lags(newdata, history, ar_order)
     lacking <- Filter(function(v) anyNA(newdata[[v]]), setdiff(pred_vars, ar_names))
@@ -192,13 +206,14 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
   coefs <- as.data.frame(summary(fit)$coefficients)
   names(coefs) <- c("estimate", "std_error", "t_value", "p_value")
 
-  # Durbin-Watson statistic for residual autocorrelation diagnostic
+  # Correlation of the residuals over time
   resids <- stats::residuals(fit)
   dw_stat <- sum(diff(resids)^2) / sum(resids^2)
-  if (ar_order > 0 && (dw_stat < 1.5 || dw_stat > 2.5)) {
+  bg_p_value <- breusch_godfrey(fit)
+  if (isTRUE(bg_p_value < 0.05)) {
     cli_inform(c(
-      "i" = "Durbin-Watson = {.val {round(dw_stat, 3)}} suggests residual autocorrelation.",
-      "i" = "OLS standard errors may be unreliable. Consider HAC SEs via {.pkg sandwich}."
+      "!" = "The errors are correlated over time (Breusch-Godfrey p = {format.pval(bg_p_value, digits = 2, eps = 0.001)}).",
+      "i" = "The interval may be too narrow or too wide. Try a larger {.arg ar_order}."
     ))
   }
 
@@ -218,6 +233,7 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       aic = stats::AIC(fit),
       bic = stats::BIC(fit),
       dw_stat = dw_stat,
+      bg_p_value = bg_p_value,
       n_obs = sum(cc),
       ar_order = ar_order,
       target_history = history,
@@ -225,6 +241,55 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
     ),
     alpha = alpha
   )
+}
+
+# Name of the column on the left-hand side of a formula
+target_of <- function(formula) {
+  if (!inherits(formula, "formula")) {
+    cli_abort("{.arg formula} must be a formula.")
+  }
+  if (length(formula) < 3) {
+    cli_abort("{.arg formula} must be two-sided (e.g. {.code y ~ x}).")
+  }
+  if (!is.name(formula[[2]])) {
+    cli_abort(c(
+      "The left-hand side of {.arg formula} must be the name of a column.",
+      "i" = "Transform the target first, for example with {.fn nc_transform}."
+    ))
+  }
+  as.character(formula[[2]])
+}
+
+validate_columns <- function(formula, data) {
+  absent <- setdiff(all.vars(formula), c(names(data), "."))
+  if (length(absent) > 0) {
+    cli_abort("{.arg data} has no column {.field {absent}}.")
+  }
+}
+
+# Breusch-Godfrey test at one lag. Unlike Durbin-Watson, it allows for lags of
+# the target among the regressors.
+breusch_godfrey <- function(fit) {
+  e <- stats::residuals(fit)
+  x <- stats::model.matrix(fit)
+  aux <- stats::lm.fit(cbind(x, c(0, e[-length(e)])), e)
+  r_squared <- 1 - sum(aux$residuals^2) / sum(e^2)
+  stats::pchisq(length(e) * r_squared, df = 1, lower.tail = FALSE)
+}
+
+# Say when an indicator has fewer observations in the period being nowcast than
+# in the periods the equation was fitted to
+report_fewer_months <- function(data, pred_vars, row, fitted_rows) {
+  fewer <- Filter(function(v) {
+    count <- data[[paste0(v, "_n_months")]]
+    !is.null(count) && isTRUE(count[row] < stats::median(count[fitted_rows], na.rm = TRUE))
+  }, pred_vars)
+  if (length(fewer) > 0) {
+    cli_inform(c(
+      "!" = "{.field {fewer}} {?has/have} fewer observations in this period than in the periods the equation was fitted to.",
+      "i" = "The interval is too narrow. By default, {.fn nc_align} uses the same months of every period."
+    ))
+  }
 }
 
 # Choose the row to nowcast: the first after the last published target with

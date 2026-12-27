@@ -25,8 +25,8 @@ nc_backtest(
 \item{ar_order}{Integer. Number of autoregressive lags of the target to
 include (default 1). Set to 0 for a static bridge equation.}
 
-\item{start}{Integer. Minimum number of observations before the first
-backtest evaluation (default 10).}
+\item{start}{Integer. Number of rows before the first period that is
+evaluated (default 10).}
 
 \item{window}{Character. \code{"expanding"} (default) or \code{"rolling"}.}
 
@@ -55,6 +55,11 @@ ending at \emph{i}-1, then used to produce a nowcast for period \emph{i}. The
 nowcast is compared against the actual value at period \emph{i}.
 }
 \details{
+With data from \code{\link[=nc_align]{nc_align()}}, each past quarter is nowcast from the same months
+as the current one, so the errors are those to expect at this point in the
+quarter. Use the \code{months} argument of \code{\link[=nc_align]{nc_align()}} to measure accuracy at
+other points.
+
 This is a \strong{pseudo-real-time} exercise: it uses final revised data
 throughout, not the data that would have been available at each point
 in time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
@@ -66,8 +71,9 @@ error from \code{predict.lm(..., interval = "prediction")}, accounting for
 both residual variance and coefficient estimation uncertainty.
 
 Periods whose target is not yet published cannot be evaluated and are left
-out of the results. Autoregressive lags are matched by date, so the period
-after a missing row has no first lag and is left out as well.
+out of the results. So are periods without an indicator or a lag of the
+target. Lags are matched by date, so the period after a missing row has no
+first lag. Messages say how many periods are left out.
 }
 \examples{
 \donttest{

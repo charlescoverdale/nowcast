@@ -8,7 +8,8 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 }
 \arguments{
 \item{formula}{A formula with the target variable on the left-hand side
-and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}).}
+and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}). The
+left-hand side is the name of a column: transform the target beforehand.}
 
 \item{data}{A data frame (or \code{nc_dataset}) containing the variables in
 \code{formula} plus a \code{date} column.}
@@ -16,7 +17,7 @@ and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}).}
 \item{newdata}{A one-row data frame with indicator values for the nowcast
 period. Without a \code{date} column it is taken to be for the period after the
 last published target. If \code{NULL}, the period is chosen from \code{data} as
-described below.}
+described above.}
 
 \item{ar_order}{Integer. Number of autoregressive lags of the target to
 include (default 1). Set to 0 for a static bridge equation with no
@@ -55,12 +56,15 @@ which accounts for both residual variance and estimation uncertainty in the
 coefficients, evaluated against a \emph{t} distribution with appropriate degrees
 of freedom.
 
-When \code{ar_order > 0}, the model includes a lagged dependent variable.
-The reported standard errors assume homoskedastic, serially uncorrelated
-errors. If residuals exhibit autocorrelation (indicated by the Durbin-Watson
-statistic in \code{details$dw_stat}), consider extracting the fitted model via
-\code{result$model} and applying HAC standard errors from the
-\pkg{sandwich} package.
+The interval assumes errors of constant variance that are not correlated over
+time. A Breusch-Godfrey test at one lag checks the second part, and a message
+says when it finds correlation at the 5 percent level. More lags of the
+target (\code{ar_order}) often remove it. The p-value is in \code{details$bg_p_value}.
+
+The interval also assumes that the indicators were measured in the same way in
+every period. \code{\link[=nc_align]{nc_align()}} sees to that when the current quarter is not over.
+A message says when the period being nowcast has fewer observations than the
+others.
 }
 \examples{
 \donttest{

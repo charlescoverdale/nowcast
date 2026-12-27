@@ -35,8 +35,8 @@ test_that("the quarter after the last published target is kept and nowcast", {
   gdp <- quarterly(rnorm(39, 0.5, 0.3), "2015-01-01")
   retail <- monthly(rnorm(119, 0.4, 0.5), "2015-01-01")
   ip <- monthly(rnorm(118, 0.3, 0.4), "2015-01-01")
-  # The quarter is incomplete, so the partial-quarter message still fires
-  expect_message(al <- nc_align(gdp, retail = retail, ip = ip), "partial quarter")
+  expect_message(al <- nc_align(gdp, retail = retail, ip = ip),
+                 "retail \\(2 of 3\\) and ip \\(1 of 3\\)")
   expect_equal(al$data$date[40], as.Date("2024-10-01"))
   expect_true(is.na(al$data$target[40]))
   expect_equal(al$data$retail[40], mean(retail$value[118:119]))
@@ -44,10 +44,11 @@ test_that("the quarter after the last published target is kept and nowcast", {
   expect_equal(al$data$ip_n_months[40], 1)
 
   expect_message(r <- nc_bridge(target ~ retail + ip, data = al), "Nowcast for 2024-10-01")
-  q <- rep(1:40, each = 3)
+  # Every quarter uses two months of retail and one of ip, as the last one does
   d <- data.frame(
     y = c(gdp$value, NA), lag = c(NA, gdp$value),
-    r = tapply(retail$value, q[1:119], mean), i = tapply(ip$value, q[1:118], mean)
+    r = colMeans(matrix(c(retail$value, NA), 3)[1:2, ]),
+    i = matrix(c(ip$value, NA, NA), 3)[1, ]
   )
   p <- predict(lm(y ~ r + i + lag, d), d[40, ], interval = "prediction")
   expect_equal(r$target_period, as.Date("2024-10-01"))
@@ -95,7 +96,7 @@ test_that("a quarter without a published target does not disturb the evaluation"
   a <- monthly(rnorm(119), "2015-01-01")
   b <- monthly(rnorm(119), "2015-01-01")
   to_q3 <- as.Date("2024-09-01")
-  now <- quietly(nc_align(gdp, a = a, b = b))
+  now <- quietly(nc_align(gdp, a = a, b = b, months = 3))
   before <- nc_align(gdp, a = a[a$date <= to_q3, ], b = b[b$date <= to_q3, ])
   expect_message(bt <- nc_backtest(target ~ a, now, start = 20), "1 period with no published target")
   bt_before <- nc_backtest(target ~ a, before, start = 20)
@@ -215,9 +216,11 @@ test_that("an annual target uses every month of the year", {
   expect_equal(al$target_freq, "annual")
 
   # A later, incomplete year is kept and reported
-  expect_message(al <- nc_align(ann, ind = monthly(1:50)), "fewer than 12.*partial year")
+  expect_message(al <- nc_align(ann, ind = monthly(1:50)), "year to be nowcast: ind \\(2 of 12\\)")
   expect_equal(al$data$date[5], as.Date("2024-01-01"))
-  expect_equal(al$data$ind[5], mean(49:50))
+  expect_equal(al$data$ind, c(1.5, 13.5, 25.5, 37.5, 49.5))
+  expect_equal(quietly(nc_align(ann, ind = monthly(1:50), months = 12))$data$ind,
+               c(6.5, 18.5, 30.5, 42.5, 49.5))
   expect_equal(nc_ragged_edge(al)$n_missing, c(1, 10))
 })
 
@@ -447,18 +450,18 @@ test_that("nc_align() does not call a quarterly indicator partial", {
   # A monthly one beside it is still checked against three months
   expect_message(
     nc_align(quarterly(1:4), x = quarterly(5:8), m = monthly(rnorm(11))),
-    "fewer than 3 monthly.*partial quarter"
+    "fewer observations than the rest, for m\\."
   )
 
   # With an annual target, a full year is four quarters or twelve months
   ann <- data.frame(date = as.Date(c("2020-01-01", "2021-01-01")), value = 1:2)
   expect_no_message(nc_align(ann, x = quarterly(1:8)))
   expect_message(nc_align(ann, x = quarterly(1:7)),
-                 "fewer than 4 quarterly.*partial year")
+                 "Some years have fewer observations than the rest, for x")
 
   # A value given for freq_ratio is used as it is
   expect_message(nc_align(quarterly(1:4), x = quarterly(5:8), freq_ratio = 3),
-                 "partial quarter")
+                 "Some quarters have fewer")
 })
 
 test_that("levels averaged before growth give the growth of quarterly averages", {
