@@ -42,8 +42,8 @@ nc_backtest(
 
 - start:
 
-  Integer. Minimum number of observations before the first backtest
-  evaluation (default 10).
+  Integer. Number of rows before the first period that is evaluated
+  (default 10).
 
 - window:
 
@@ -85,6 +85,14 @@ A `nowcast_backtest` object with components:
 
 ## Details
 
+With data from
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md),
+each past quarter is nowcast from the same months as the current one, so
+the errors are those to expect at this point in the quarter. Use the
+`months` argument of
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+to measure accuracy at other points.
+
 This is a **pseudo-real-time** exercise: it uses final revised data
 throughout, not the data that would have been available at each point in
 time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
@@ -96,8 +104,9 @@ error from `predict.lm(..., interval = "prediction")`, accounting for
 both residual variance and coefficient estimation uncertainty.
 
 Periods whose target is not yet published cannot be evaluated and are
-left out of the results. Autoregressive lags are matched by date, so the
-period after a missing row has no first lag and is left out as well.
+left out of the results. So are periods without an indicator or a lag of
+the target. Lags are matched by date, so the period after a missing row
+has no first lag. Messages say how many periods are left out.
 
 ## Examples
 

@@ -2,13 +2,20 @@
 
 Merges a quarterly or annual target series with one or more
 higher-frequency indicator series into a single aligned dataset.
-Indicators are aggregated to the frequency of the target using the
-specified function (default: mean).
+Indicators are averaged, or combined with another function, to the
+frequency of the target.
 
 ## Usage
 
 ``` r
-nc_align(target, ..., freq_ratio = NULL, agg_fun = mean)
+nc_align(
+  target,
+  ...,
+  transform = NULL,
+  months = NULL,
+  freq_ratio = NULL,
+  agg_fun = mean
+)
 ```
 
 ## Arguments
@@ -24,17 +31,33 @@ nc_align(target, ..., freq_ratio = NULL, agg_fun = mean)
   are used as column names in the output; if unnamed, generic names are
   assigned.
 
+- transform:
+
+  Optional. Turns indicators given as levels into changes on the
+  previous period: `"log_diff"` for growth in per cent (100 times the
+  change in logs) or `"diff"` for a difference. One value for every
+  indicator, or a named vector such as
+  `c(retail = "log_diff", rate = "diff")`. Default: use the values as
+  given.
+
+- months:
+
+  Optional whole number. Use only the first `months` months of every
+  period, for every indicator. The default sets it for each indicator,
+  from the months it has in the first period after the last published
+  target.
+
 - freq_ratio:
 
-  Integer. The number of high-frequency observations per low-frequency
-  period, used to detect partial periods. The default (`NULL`) follows
-  the frequency of each indicator: for monthly data, 3 with a quarterly
-  target and 12 with an annual one.
+  Integer. The number of high-frequency observations in a complete
+  low-frequency period, used to say when a period has gaps. The default
+  (`NULL`) follows the frequency of each indicator: for monthly data, 3
+  with a quarterly target and 12 with an annual one.
 
 - agg_fun:
 
-  Function used to aggregate indicators to the target frequency (default
-  [mean](https://rdrr.io/r/base/mean.html)).
+  Function that turns the observations of a period into one number
+  (default [mean](https://rdrr.io/r/base/mean.html)).
 
 ## Value
 
@@ -43,7 +66,8 @@ An `nc_dataset` object — a list with components:
 - data:
 
   A data frame with `date` (first day of the quarter or year) plus
-  columns for the target and each indicator.
+  columns for the target and each indicator. For each indicator, a
+  column ending in `_n_months` counts the observations used.
 
 - target_col:
 
@@ -67,6 +91,10 @@ An `nc_dataset` object — a list with components:
   as supplied. See
   [`nc_ragged_edge()`](https://charlescoverdale.github.io/nowcast/reference/nc_ragged_edge.md).
 
+- months_used:
+
+  For each indicator, how many months of each period are used.
+
 ## Details
 
 Periods after the last one in `target` are kept when at least one
@@ -79,32 +107,42 @@ The target must have one row per quarter or per year. An annual target
 is matched to calendar years. A target with a single row is taken to be
 quarterly.
 
-The default `agg_fun = mean` is appropriate for **flow variables**
-measured as rates or indices (industrial production, CPI). For stock
-variables (interest rates, exchange rates), pass
-`agg_fun = function(x, ...) tail(x, 1)` to take end-of-period values.
-For flow variables in levels (total sales), use `agg_fun = sum` – but
-note that `sum` will understate the true quarterly total for partial
-quarters at the ragged edge (a warning is emitted). Observations are
-sorted by date first, and a period in which an indicator has no data is
-`NA` whatever the function.
+## When the quarter is not over
 
-Average the levels of an indicator **before** taking growth rates. GDP
-growth compares one quarter's average level with the last, and the mean
+Suppose the quarter to be nowcast has data for January only. By default
+every earlier quarter then uses its first month only as well, so that
+the equation is fitted to what is known when the nowcast is made. Its
+interval then allows for the missing months, and
+[`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+measures the accuracy of a nowcast made at that point in the quarter.
+Each indicator has its own cut-off, and a message gives it.
+
+Fitting to complete quarters instead, and feeding in the one month,
+gives intervals that can be too narrow. In simulations with one month of
+data, 95 percent intervals made that way held the true value between 48
+and 90 percent of the time (`paper/coverage.R` in the GitHub
+repository). On US GDP from 2012 to 2025 the two do about equally well.
+
+Use `months` to set the cut-off yourself, for example to see how
+accuracy improves as each month arrives.
+
+## Levels and growth rates
+
+GDP growth compares one quarter's average level with the last. The mean
 of three monthly growth rates does not: it is a third of the change from
 the last month of one quarter to the last month of the next. The two can
-differ in sign when a series falls and recovers within a quarter. Use
-[`nc_aggregate()`](https://charlescoverdale.github.io/nowcast/reference/nc_aggregate.md)
-on the levels, then
-[`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.md),
-and give the resulting quarterly series to `nc_align()`, as in the
-second example.
+differ in sign when a series falls and recovers within a quarter. So
+give monthly *levels* and ask for the change with `transform`. It
+compares the average for the quarter, or for its first months, with the
+average of the whole quarter before.
 
-When a quarter has fewer than `freq_ratio` monthly observations (a
-partial quarter at the ragged edge), the aggregation proceeds on the
-available data and a message is emitted. The `n_months` column in the
-output data frame records how many observations contributed to each
-quarterly value for each indicator.
+## Other ways to combine observations
+
+`agg_fun = mean` suits rates, indices and growth. For the last value of
+a quarter use `agg_fun = function(x) tail(x, 1)`, and for a total,
+`agg_fun = sum`. Observations are sorted by date first, missing values
+are left out, and a period in which an indicator has no data is `NA`
+whatever the function.
 
 ## Examples
 
@@ -120,16 +158,18 @@ ind1 <- data.frame(
 )
 aligned <- nc_align(target, indicator1 = ind1)
 
-# From monthly levels: average to quarters first, then take growth rates
+# Monthly levels to January 2024: quarterly growth from the first month of
+# each quarter
 sales <- data.frame(
-  date = seq(as.Date("2019-10-01"), as.Date("2023-12-01"), by = "month"),
-  value = 100 * exp(cumsum(rnorm(51, 0.003, 0.01)))
+  date = seq(as.Date("2019-10-01"), as.Date("2024-01-01"), by = "month"),
+  value = 100 * exp(cumsum(rnorm(52, 0.003, 0.01)))
 )
-sales_growth <- nc_transform(nc_aggregate(sales), "log_diff")
-nc_align(target, sales = sales_growth)
+nc_align(target, sales = sales, transform = "log_diff")
+#> ℹ Months of data in the quarter to be nowcast: sales (1 of 3).
+#> ℹ Every quarter uses the same months, so the interval allows for this.
 #> 
 #> ── Aligned Nowcasting Dataset ──────────────────────────────────────────────────
 #> • Target: target (quarterly)
 #> • Indicators: 1 (sales)
-#> • Periods: 16 (2020-01-01 to 2023-10-01)
+#> • Periods: 17 (2020-01-01 to 2024-01-01)
 ```

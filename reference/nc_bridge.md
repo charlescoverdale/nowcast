@@ -18,7 +18,8 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 - formula:
 
   A formula with the target variable on the left-hand side and indicator
-  variables on the right (e.g. `target ~ ind1 + ind2`).
+  variables on the right (e.g. `target ~ ind1 + ind2`). The left-hand
+  side is the name of a column: transform the target beforehand.
 
 - data:
 
@@ -30,7 +31,7 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
   A one-row data frame with indicator values for the nowcast period.
   Without a `date` column it is taken to be for the period after the
   last published target. If `NULL`, the period is chosen from `data` as
-  described below.
+  described above.
 
 - ar_order:
 
@@ -66,12 +67,17 @@ error, which accounts for both residual variance and estimation
 uncertainty in the coefficients, evaluated against a *t* distribution
 with appropriate degrees of freedom.
 
-When `ar_order > 0`, the model includes a lagged dependent variable. The
-reported standard errors assume homoskedastic, serially uncorrelated
-errors. If residuals exhibit autocorrelation (indicated by the
-Durbin-Watson statistic in `details$dw_stat`), consider extracting the
-fitted model via `result$model` and applying HAC standard errors from
-the sandwich package.
+The interval assumes errors of constant variance that are not correlated
+over time. A Breusch-Godfrey test at one lag checks the second part, and
+a message says when it finds correlation at the 5 percent level. More
+lags of the target (`ar_order`) often remove it. The p-value is in
+`details$bg_p_value`.
+
+The interval also assumes that the indicators were measured in the same
+way in every period.
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+sees to that when the current quarter is not over. A message says when
+the period being nowcast has fewer observations than the others.
 
 ## References
 
@@ -97,13 +103,11 @@ d <- data.frame(
 d$gdp[10] <- NA # 2024 is not yet published
 nc_bridge(gdp ~ ind1 + ind2, data = d)
 #> ℹ Nowcast for 2024-01-01. The last published target is 2023-01-01.
-#> ℹ Durbin-Watson = 3.04 suggests residual autocorrelation.
-#> ℹ OLS standard errors may be unreliable. Consider HAC SEs via sandwich.
 #> 
 #> ── Nowcast (Bridge Equation) ───────────────────────────────────────────────────
 #> • Nowcast: 7.0085
 #> • SE: 0.4226
-#> • 95% CI: [5.8351, 8.1819]
+#> • 95% prediction interval: [5.8351, 8.1819]
 #> • Target period: 2024-01-01
 #> • R-squared: 0.985 | Obs: 8
 # }

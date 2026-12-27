@@ -22,8 +22,8 @@ nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 
 - fun:
 
-  Function used for aggregation (default
-  [mean](https://rdrr.io/r/base/mean.html)).
+  Function that turns the observations of a period into one number
+  (default [mean](https://rdrr.io/r/base/mean.html)).
 
 ## Value
 
@@ -31,18 +31,17 @@ A data frame with columns `date` and `value` at the target frequency.
 
 ## Details
 
-The default aggregation function is
-[mean](https://rdrr.io/r/base/mean.html), which is appropriate for
-**flow variables** measured as rates or indices (e.g. industrial
-production, CPI). For flow variables measured in levels (e.g. total
-retail sales), use `fun = sum`. For **stock variables** (e.g. interest
-rates, exchange rates), use `fun = function(x, ...) tail(x, 1)` to take
-the end-of-period value.
+The default, [mean](https://rdrr.io/r/base/mean.html), suits rates and
+indices. For a total, use `fun = sum`. For the last value of each
+period, use `fun = function(x) tail(x, 1)`.
 
-For a growth rate, aggregate the levels first and then use
+To prepare monthly indicators for a nowcast, give them to
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+as they are: it allows for a quarter that is not over, and this function
+does not. For the growth of a quarterly average, aggregate the levels
+first and then use
 [`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.md).
-The mean of monthly growth rates is not the growth of the quarterly
-average; see
+The mean of monthly growth rates is something else; see
 [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md).
 
 Observations are sorted by date first. A period with no data is `NA`

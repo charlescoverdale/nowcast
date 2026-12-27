@@ -3,11 +3,12 @@
 Provides bridge equations with optional autoregressive terms for
 nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP)
 from higher-frequency indicators (e.g. monthly retail sales). Handles
-the ragged-edge problem where different indicators have different
-publication lags via mixed-frequency alignment. Includes
-pseudo-real-time evaluation with expanding or rolling windows, and the
-Diebold-Mariano test for comparing forecast accuracy following Harvey,
-Leybourne, and Newbold (1997)
+the ragged edge, where some indicators reach a month further than
+others, by fitting the equation to the months of each quarter that are
+known when the nowcast is made. Includes pseudo-real-time evaluation
+with expanding or rolling windows, and the Diebold-Mariano test for
+comparing forecast accuracy following Harvey, Leybourne, and Newbold
+(1997)
 [doi:10.1016/S0169-2070(96)00719-4](https://doi.org/10.1016/S0169-2070%2896%2900719-4)
 . No API calls; designed to work with data from any source.
 

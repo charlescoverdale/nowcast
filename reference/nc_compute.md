@@ -41,13 +41,13 @@ nc_compute(d, method = "bridge", formula = gdp ~ ind1)
 #> ! No period after the last published target (2024-01-01) is in the data.
 #> ℹ Using the last complete row, 2024-01-01. This is a fitted value, not a
 #>   nowcast.
-#> ℹ Durbin-Watson = 3.133 suggests residual autocorrelation.
-#> ℹ OLS standard errors may be unreliable. Consider HAC SEs via sandwich.
+#> ! The errors are correlated over time (Breusch-Godfrey p = 0.011).
+#> ℹ The interval may be too narrow or too wide. Try a larger `ar_order`.
 #> 
 #> ── Nowcast (Bridge Equation) ───────────────────────────────────────────────────
 #> • Nowcast: 6.9103
 #> • SE: 0.3336
-#> • 95% CI: [6.094, 7.7266]
+#> • 95% prediction interval: [6.094, 7.7266]
 #> • Target period: 2024-01-01
 #> • R-squared: 0.9838 | Obs: 9
 # }

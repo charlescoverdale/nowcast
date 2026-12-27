@@ -18,9 +18,9 @@ nc_transform(data, method = c("diff", "log_diff", "standardize"))
 
 - method:
 
-  Character. One of `"diff"` (first difference), `"log_diff"` (log first
-  difference, i.e. percentage growth rate), or `"standardize"` (zero
-  mean, unit variance).
+  Character. One of `"diff"` (first difference), `"log_diff"` (100 times
+  the first difference of the logs, close to growth in per cent when
+  growth is small), or `"standardize"` (zero mean, unit variance).
 
 ## Value
 

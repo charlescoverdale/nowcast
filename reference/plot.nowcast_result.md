@@ -18,8 +18,8 @@ plot(x, ...)
 
 - ...:
 
-  Additional arguments passed to
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
+  Settings for [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  such as `main`, `ylab` or `ylim`.
 
 ## Value
 

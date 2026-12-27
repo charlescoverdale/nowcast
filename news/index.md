@@ -2,12 +2,59 @@
 
 ## nowcast (development version)
 
+### When the quarter is not over
+
+- [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  measures every quarter over the months that each indicator has in the
+  quarter to be nowcast, and says so. **Results change** whenever that
+  quarter is incomplete. The equation used to be fitted to whole
+  quarters and then given one or two months, so its interval ignored the
+  missing ones. In simulations with one month of data, 95% intervals
+  held the true value 48 to 90% of the time, and now hold it 94 to 96%.
+  On US GDP from 2012 to 2025 the two do about equally well. The new
+  `months` argument sets the number of months by hand, and `months = 3`
+  fits to whole quarters.
+
+- New `transform` argument of
+  [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md):
+  give monthly levels, and ask for `"log_diff"` or `"diff"`. The known
+  months are compared with the average of the whole quarter before.
+
+- [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
+  therefore measures the accuracy of a nowcast made at the same point in
+  the quarter.
+
 ### Bug fixes
 
 These came from an audit of every exported function against independent
 calculations. Coefficients, prediction intervals and backtest metrics
 were correct for the rows and terms used; the faults were mostly in
 which rows and terms those were.
+
+- `nc_backtest(window = "rolling")` fits each equation to `window_size`
+  quarters. **Results change**: with a lag of the target it used one
+  fewer, because the lag was worked out inside the window.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+  checks for errors that are correlated over time with a Breusch-Godfrey
+  test. The old check, a Durbin-Watson statistic, is not valid with a
+  lag of the target, which is the default. The p-value is in
+  `details$bg_p_value`.
+
+- `rlang` is now installed with the package. On a computer without it,
+  every error message was replaced by “there is no package called
+  ‘rlang’”.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) accepts
+  `main`, `xlab`, `ylab`, `xlim` and `ylim`, which gave an error.
+  Printed and plotted intervals are called prediction intervals.
+
+- [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md),
+  [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+  and
+  [`nc_transform()`](https://charlescoverdale.github.io/nowcast/reference/nc_transform.md)
+  stop with a clear message for a column that does not exist, duplicated
+  dates, a `newdata` with more than one row, and too few periods.
 
 - [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
   keeps the periods after the last target that have indicator data, with
