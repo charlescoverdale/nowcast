@@ -61,7 +61,7 @@ nc_align(
 
 ## Value
 
-An `nc_dataset` object — a list with components:
+An `nc_dataset` object, a list with components:
 
 - data:
 
@@ -119,8 +119,8 @@ Each indicator has its own cut-off, and a message gives it.
 
 Fitting to complete quarters instead, and feeding in the one month,
 gives intervals that can be too narrow. In simulations with one month of
-data, 95 percent intervals made that way held the true value between 48
-and 90 percent of the time (`paper/coverage.R` in the GitHub
+data, 95 percent intervals made that way held the true value between
+about 50 and 90 percent of the time (`paper/coverage.R` in the GitHub
 repository). On US GDP from 2012 to 2025 the two do about equally well.
 
 Use `months` to set the cut-off yourself, for example to see how

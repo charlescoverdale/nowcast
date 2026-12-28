@@ -99,7 +99,7 @@ number (default <a href="https://rdrr.io/r/base/mean.html" class="external-link"
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An <code>nc_dataset</code> object — a list with components:</p><dl><dt>data</dt>
+    <p>An <code>nc_dataset</code> object, a list with components:</p><dl><dt>data</dt>
 <dd><p>A data frame with <code>date</code> (first day of the quarter or year)
 plus columns for the target and each indicator. For each indicator,
 a column ending in <code>_n_months</code> counts the observations used.</p></dd>
@@ -147,9 +147,9 @@ made at that point in the quarter. Each indicator has its own cut-off, and a
 message gives it.</p>
 <p>Fitting to complete quarters instead, and feeding in the one month, gives
 intervals that can be too narrow. In simulations with one month of data, 95
-percent intervals made that way held the true value between 48 and 90 percent
-of the time (<code>paper/coverage.R</code> in the GitHub repository). On US GDP from 2012
-to 2025 the two do about equally well.</p>
+percent intervals made that way held the true value between about 50 and 90
+percent of the time (<code>paper/coverage.R</code> in the GitHub repository). On US GDP
+from 2012 to 2025 the two do about equally well.</p>
 <p>Use <code>months</code> to set the cut-off yourself, for example to see how accuracy
 improves as each month arrives.</p>
     </div>

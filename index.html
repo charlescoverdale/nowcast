@@ -58,7 +58,7 @@
 <p><strong>nowcast</strong> deals with that when it lines the series up, estimates a bridge equation (a regression of quarterly growth on monthly indicators averaged to quarters), and tests how well the same nowcast would have done in the past.</p>
 </div>
 <div class="section level2">
-<h2 id="how-does-nowcast-compare-to-other-packages">How does nowcast compare to other packages?<a class="anchor" aria-label="anchor" href="#how-does-nowcast-compare-to-other-packages"></a>
+<h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -120,9 +120,9 @@
 <p>This page describes the development version, whose results differ from the version on CRAN. The <a href="https://charlescoverdale.github.io/nowcast/news/">change log</a> says how.</p>
 </div>
 <div class="section level2">
-<h2 id="example-us-gdp-in-early-2026">Example: US GDP in early 2026<a class="anchor" aria-label="anchor" href="#example-us-gdp-in-early-2026"></a>
+<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
-<p>The data are US series from <a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> since 2002, as they stood in April 2026.</p>
+<p>How fast was the US economy growing in early 2026? Each step below adds to the answer. The data are US series from <a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> since 2002, as they stood in April 2026.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/nowcast/">nowcast</a></span><span class="op">)</span></span>
 <span></span>
@@ -137,7 +137,7 @@
 <span><span class="va">industry</span> <span class="op">&lt;-</span> <span class="fu">read_series</span><span class="op">(</span><span class="st">"INDPRO"</span><span class="op">)</span></span>
 <span><span class="va">retail</span>   <span class="op">&lt;-</span> <span class="fu">read_series</span><span class="op">(</span><span class="st">"RSAFS"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="id_1-line-up-the-series">1. Line up the series<a class="anchor" aria-label="anchor" href="#id_1-line-up-the-series"></a>
+<h3 id="id_1-what-do-we-know-so-far">1. What do we know so far?<a class="anchor" aria-label="anchor" href="#id_1-what-do-we-know-so-far"></a>
 </h3>
 <p>GDP stops at the end of 2025. Give the indicators as levels and ask for growth rates, and <code><a href="reference/nc_align.html">nc_align()</a></code> compares quarterly averages, as GDP growth does:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -154,7 +154,7 @@
 <p>Retail sales stop in February. So <code><a href="reference/nc_align.html">nc_align()</a></code> measures them over the first two months of <em>every</em> quarter, and the equation is fitted to what is known today.</p>
 </div>
 <div class="section level3">
-<h3 id="id_2-nowcast-the-quarter">2. Nowcast the quarter<a class="anchor" aria-label="anchor" href="#id_2-nowcast-the-quarter"></a>
+<h3 id="id_2-how-fast-is-gdp-growing">2. How fast is GDP growing?<a class="anchor" aria-label="anchor" href="#id_2-how-fast-is-gdp-growing"></a>
 </h3>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">now</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_bridge.html">nc_bridge</a></span><span class="op">(</span><span class="va">target</span> <span class="op">~</span> <span class="va">payrolls</span> <span class="op">+</span> <span class="va">industry</span> <span class="op">+</span> <span class="va">retail</span>, data <span class="op">=</span> <span class="va">aligned</span><span class="op">)</span></span>
@@ -170,7 +170,7 @@
 <p>GDP is estimated to have grown by 0.6 per cent in the first quarter of 2026, with a 95 per cent prediction interval from -0.3 to 1.5. By default the equation includes last quarter’s growth too (<code>ar_order = 1</code>). <code>summary(now)</code> shows the coefficients.</p>
 </div>
 <div class="section level3">
-<h3 id="id_3-would-it-have-worked">3. Would it have worked?<a class="anchor" aria-label="anchor" href="#id_3-would-it-have-worked"></a>
+<h3 id="id_3-would-this-have-worked-in-the-past">3. Would this have worked in the past?<a class="anchor" aria-label="anchor" href="#id_3-would-this-have-worked-in-the-past"></a>
 </h3>
 <p><code><a href="reference/nc_backtest.html">nc_backtest()</a></code> goes back through the sample. At each quarter it fits the equation to earlier quarters only, and nowcasts the next one:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -227,7 +227,7 @@
 <span><span class="co">#&gt; 1      1 0.8164791 0.4935535 -0.20356359</span></span>
 <span><span class="co">#&gt; 2      2 0.5789413 0.4000991 -0.08297110</span></span>
 <span><span class="co">#&gt; 3      3 0.6025385 0.3894140  0.02262448</span></span></code></pre></div>
-<p>The second month brings a large gain, and the third very little.</p>
+<p>The second month brings a large gain. The third brings none: the root-mean-squared error is slightly higher than with two.</p>
 </div>
 </div>
 <div class="section level2">
@@ -284,29 +284,30 @@
 </tbody>
 </table>
 <p>Results have <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods, and a fitted nowcast has <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</p>
-</div>
-<div class="section level2">
-<h2 id="what-to-keep-in-mind">What to keep in mind<a class="anchor" aria-label="anchor" href="#what-to-keep-in-mind"></a>
-</h2>
+<div class="section level3">
+<h3 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
+</h3>
 <ul>
 <li>
 <strong>Revised data.</strong> Unless you supply the figures as they stood at each date, for example from <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a>, a backtest uses revised ones and can look better than real time was.</li>
 <li>
 <strong>Intervals</strong> assume errors that are independent and of constant variance. <code><a href="reference/nc_bridge.html">nc_bridge()</a></code> says so when it finds correlation over time.</li>
 <li>
+<strong>Nested models.</strong> The Diebold-Mariano test is not meant for a model that contains the other one. Clark and West (<a href="https://doi.org/10.1016/j.jeconom.2006.05.023" class="external-link">2007</a>) have a test for that case, which is not in the package.</li>
+<li>
 <strong>The Diebold-Mariano test</strong> uses the small-sample correction of Harvey, Leybourne and Newbold (1997), and matches <code><a href="https://pkg.robjhyndman.com/forecast/reference/dm.test.html" class="external-link">forecast::dm.test()</a></code>.</li>
 </ul>
 <p>A <a href="https://charlescoverdale.github.io/publications/nowcast/" class="external-link">working paper</a> describes the package and applies it to US GDP with four indicators.</p>
 </div>
+</div>
 <div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 id="academic-references">Academic references<a class="anchor" aria-label="anchor" href="#academic-references"></a>
 </h2>
 <ul>
-<li>Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to forecast the euro area GDP. <em>International Journal of Forecasting</em>, 20(3), 447-460.</li>
-<li>Banbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013). Now-casting and the real-time data flow. <em>ECB Working Paper</em> 1564.</li>
-<li>Clark, T. E. and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. <em>Journal of Econometrics</em>, 138(1), 291-311.</li>
-<li>Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive accuracy. <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253-263.</li>
-<li>Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality of prediction mean squared errors. <em>International Journal of Forecasting</em>, 13(2), 281-291.</li>
+<li>Bańbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013). Now-casting and the real-time data flow. <em>ECB Working Paper</em> 1564. <a href="https://ideas.repec.org/p/ecb/ecbwps/20131564.html" class="external-link">Link</a>. A survey of nowcasting, and of how each data release changes the estimate. The place to start.</li>
+<li>Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to forecast the euro area GDP. <em>International Journal of Forecasting</em>, 20(3), 447-460. <a href="https://doi.org/10.1016/S0169-2070(03)00067-0" class="external-link">doi:10.1016/S0169-2070(03)00067-0</a>. Bridge equations, the method used here.</li>
+<li>Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive accuracy. <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253-263. <a href="https://doi.org/10.1080/07350015.1995.10524599" class="external-link">doi:10.1080/07350015.1995.10524599</a>. The test in <code><a href="reference/nc_dm_test.html">nc_dm_test()</a></code>.</li>
+<li>Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality of prediction mean squared errors. <em>International Journal of Forecasting</em>, 13(2), 281-291. <a href="https://doi.org/10.1016/S0169-2070(96)00719-4" class="external-link">doi:10.1016/S0169-2070(96)00719-4</a>. Its correction for small samples.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -344,12 +345,12 @@
 </tr>
 </tbody>
 </table>
-<p>Please report problems at <a href="https://github.com/charlescoverdale/nowcast/issues" class="external-link">GitHub Issues</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>MIT</p>
+<p>The package is under the MIT licence. The US series on this page come from the Bureau of Economic Analysis, the Bureau of Labor Statistics, the Federal Reserve Board and the Census Bureau, through FRED.</p>
+<p>Please report problems at <a href="https://github.com/charlescoverdale/nowcast/issues" class="external-link">GitHub Issues</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>

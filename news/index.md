@@ -10,10 +10,10 @@
   quarter is incomplete. The equation used to be fitted to whole
   quarters and then given one or two months, so its interval ignored the
   missing ones. In simulations with one month of data, 95% intervals
-  held the true value 48 to 90% of the time, and now hold it 94 to 96%.
-  On US GDP from 2012 to 2025 the two do about equally well. The new
-  `months` argument sets the number of months by hand, and `months = 3`
-  fits to whole quarters.
+  held the true value about 50 to 90% of the time, and now hold it 94 to
+  96%. On US GDP from 2012 to 2025 the two do about equally well. The
+  new `months` argument sets the number of months by hand, and
+  `months = 3` fits to whole quarters.
 
 - New `transform` argument of
   [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md):
@@ -62,9 +62,9 @@ which rows and terms those were.
   [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
   nowcasts the first of them that has the data it needs. **Results
   change**: the current quarter was dropped, so the “nowcast” was the
-  fitted value for the last published quarter. With GDP to 2024 Q3 and
-  indicators to November, the result was 0.549 for 2024 Q3 and is now
-  0.533 for 2024 Q4.
+  fitted value for the last published quarter. With US GDP to 2025 Q4,
+  and the monthly growth of payrolls and industrial production to March
+  2026, the result was 0.130 for 2025 Q4 and is now 0.597 for 2026 Q1.
 
 - [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
   says which period the nowcast is for. If no later period has its data,
@@ -77,8 +77,7 @@ which rows and terms those were.
   [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
   keep every term of a formula longer than about 60 characters.
   **Results change**: with an autoregressive term, the default, all
-  terms after the first line were dropped. In a test with four
-  indicators, R-squared was 0.35 and is now 0.97.
+  terms after the first line were dropped, without a message.
 
 - [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
   sorts by date, and
@@ -176,8 +175,8 @@ which rows and terms those were.
   (1995), the estimator the Harvey, Leybourne and Newbold (1997)
   correction is derived for. It previously used Bartlett weights with
   the HLN correction, so for `h > 1` it disagreed with
-  [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
-  (for example -2.37 against -2.17 at `h = 3`). It now matches
+  [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html).
+  It now matches
   [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
   to numerical precision. Results at `h = 1` are unchanged. A new
   `varestimator` argument selects `"bartlett"` weights. If the

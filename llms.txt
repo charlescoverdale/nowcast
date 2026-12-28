@@ -32,7 +32,7 @@ bridge equation (a regression of quarterly growth on monthly indicators
 averaged to quarters), and tests how well the same nowcast would have
 done in the past.
 
-## How does nowcast compare to other packages?
+## How is this different from what already exists?
 
 |  | **nowcast** | [**bridgr**](https://CRAN.R-project.org/package=bridgr) | [**midasr**](https://CRAN.R-project.org/package=midasr) | [**dfms**](https://CRAN.R-project.org/package=dfms) |
 |----|----|----|----|----|
@@ -61,10 +61,12 @@ This page describes the development version, whose results differ from
 the version on CRAN. The [change
 log](https://charlescoverdale.github.io/nowcast/news/) says how.
 
-## Example: US GDP in early 2026
+## Examples
 
-The data are US series from [FRED](https://fred.stlouisfed.org/) since
-2002, as they stood in April 2026.
+How fast was the US economy growing in early 2026? Each step below adds
+to the answer. The data are US series from
+[FRED](https://fred.stlouisfed.org/) since 2002, as they stood in April
+2026.
 
 ``` r
 
@@ -82,7 +84,7 @@ industry <- read_series("INDPRO")
 retail   <- read_series("RSAFS")
 ```
 
-### 1. Line up the series
+### 1. What do we know so far?
 
 GDP stops at the end of 2025. Give the indicators as levels and ask for
 growth rates, and
@@ -108,7 +110,7 @@ Retail sales stop in February. So
 measures them over the first two months of *every* quarter, and the
 equation is fitted to what is known today.
 
-### 2. Nowcast the quarter
+### 2. How fast is GDP growing?
 
 ``` r
 
@@ -129,7 +131,7 @@ GDP is estimated to have grown by 0.6 per cent in the first quarter of
 default the equation includes last quarter’s growth too
 (`ar_order = 1`). `summary(now)` shows the coefficients.
 
-### 3. Would it have worked?
+### 3. Would this have worked in the past?
 
 [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md)
 goes back through the sample. At each quarter it fits the equation to
@@ -208,7 +210,8 @@ cbind(months = 1:3, do.call(rbind, rows))
 #> 3      3 0.6025385 0.3894140  0.02262448
 ```
 
-The second month brings a large gain, and the third very little.
+The second month brings a large gain. The third brings none: the
+root-mean-squared error is slightly higher than with two.
 
 ## Functions
 
@@ -229,7 +232,7 @@ Results have [`print()`](https://rdrr.io/r/base/print.html),
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods, and a
 fitted nowcast has [`predict()`](https://rdrr.io/r/stats/predict.html).
 
-## What to keep in mind
+### Good to know
 
 - **Revised data.** Unless you supply the figures as they stood at each
   date, for example from [ALFRED](https://alfred.stlouisfed.org/), a
@@ -238,6 +241,10 @@ fitted nowcast has [`predict()`](https://rdrr.io/r/stats/predict.html).
   variance.
   [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
   says so when it finds correlation over time.
+- **Nested models.** The Diebold-Mariano test is not meant for a model
+  that contains the other one. Clark and West
+  ([2007](https://doi.org/10.1016/j.jeconom.2006.05.023)) have a test
+  for that case, which is not in the package.
 - **The Diebold-Mariano test** uses the small-sample correction of
   Harvey, Leybourne and Newbold (1997), and matches
   [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html).
@@ -246,21 +253,28 @@ A [working
 paper](https://charlescoverdale.github.io/publications/nowcast/)
 describes the package and applies it to US GDP with four indicators.
 
-## References
+## Academic references
 
+- Bańbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013).
+  Now-casting and the real-time data flow. *ECB Working Paper* 1564.
+  [Link](https://ideas.repec.org/p/ecb/ecbwps/20131564.html). A survey
+  of nowcasting, and of how each data release changes the estimate. The
+  place to start.
 - Baffigi, A., Golinelli, R. and Parigi, G. (2004). Bridge models to
   forecast the euro area GDP. *International Journal of Forecasting*,
   20(3), 447-460.
-- Banbura, M., Giannone, D., Modugno, M. and Reichlin, L. (2013).
-  Now-casting and the real-time data flow. *ECB Working Paper* 1564.
-- Clark, T. E. and West, K. D. (2007). Approximately normal tests for
-  equal predictive accuracy in nested models. *Journal of Econometrics*,
-  138(1), 291-311.
+  [doi:10.1016/S0169-2070(03)00067-0](https://doi.org/10.1016/S0169-2070(03)00067-0).
+  Bridge equations, the method used here.
 - Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive
   accuracy. *Journal of Business & Economic Statistics*, 13(3), 253-263.
+  [doi:10.1080/07350015.1995.10524599](https://doi.org/10.1080/07350015.1995.10524599).
+  The test in
+  [`nc_dm_test()`](https://charlescoverdale.github.io/nowcast/reference/nc_dm_test.md).
 - Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality
   of prediction mean squared errors. *International Journal of
   Forecasting*, 13(2), 281-291.
+  [doi:10.1016/S0169-2070(96)00719-4](https://doi.org/10.1016/S0169-2070(96)00719-4).
+  Its correction for small samples.
 
 ## Related packages
 
@@ -272,12 +286,14 @@ describes the package and applies it to US GDP with four indicators.
 | [readecb](https://github.com/charlescoverdale/readecb) | Euro area series from the European Central Bank |
 | [inflationkit](https://github.com/charlescoverdale/inflationkit) | Inflation: decomposition, persistence and the Phillips curve |
 
-Please report problems at [GitHub
-Issues](https://github.com/charlescoverdale/nowcast/issues).
-
 ## Licence
 
-MIT
+The package is under the MIT licence. The US series on this page come
+from the Bureau of Economic Analysis, the Bureau of Labor Statistics,
+the Federal Reserve Board and the Census Bureau, through FRED.
+
+Please report problems at [GitHub
+Issues](https://github.com/charlescoverdale/nowcast/issues).
 
 ## Keywords
 
