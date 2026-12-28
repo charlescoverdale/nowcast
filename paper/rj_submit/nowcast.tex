@@ -71,9 +71,10 @@ each date, before later revisions; \citet{croushore2003real} built such a data
 set for the United States. A pseudo-real-time evaluation uses earlier
 periods only, but in their revised form. \citet{giannone2008nowcasting}
 formalise how a nowcast is updated as each release arrives.
-\citet{aruoba2009real} estimate a daily index of US business conditions from
-mixed-frequency data, and \citet{bok2018macroeconomic} describe the platform
-behind the New York Fed's nowcast.
+\citet{aruoba2009real} set out the framework behind the Philadelphia Fed's index
+of business conditions, which combines weekly, monthly, and quarterly
+data, and \citet{bok2018macroeconomic} describe the platform behind the New York
+Fed's nowcast.
 
 \textbf{Comparing nowcasts.} The Diebold-Mariano test \citep{diebold1995comparing}
 compares the losses of two sets of forecasts under the null hypothesis
@@ -153,9 +154,9 @@ quarter. The \code{months} argument sets the number by hand.
 
 This matters most for the prediction interval. In simulations with one
 month of data, 95 per cent intervals from an equation fitted to whole
-quarters held the outcome between 48 and
-90 per cent of the time, and with two months
-between 75 and 94. With the
+quarters held the outcome between about 50
+and 90 per cent of the time, and with two
+months between 75 and 94. With the
 same months used in every quarter the range is
 94 to 96 per cent. The
 simulations have 60 quarters, an indicator that is either a monthly rate
@@ -175,7 +176,7 @@ The other order, averaging the monthly growth rates, measures something
 else. The mean of the three monthly log changes in a quarter is a third
 of the change from the last month of the previous quarter to the last
 month of this one, so it ignores the path in between. Outside 2020 the
-correlation between the two measures runs from 0.61 for sentiment to
+correlation between the two measures runs from 0.60 for sentiment to
 0.98 for payrolls. When a series falls and recovers within a quarter,
 they can even differ in sign. In the second quarter of 2020, average US
 retail sales were 7.0 per cent below the first quarter, but sales in
@@ -277,12 +278,12 @@ variants.
 \toprule
 Specification & RMSE & MAE & Bias & RMSE ex. 2020\\
 \midrule
-Historical mean & 1.586 & 0.661 & -0.085 & 0.457\\
-AR(1), no indicators & 2.425 & 0.860 & -0.281 & 0.493\\
+Historical mean & 1.586 & 0.661 & $-$0.085 & 0.457\\
+AR(1), no indicators & 2.425 & 0.860 & $-$0.281 & 0.493\\
 Bridge, four indicators and AR(1) & 0.586 & 0.402 & 0.019 & 0.436\\
 Bridge, four indicators, no AR term & 0.658 & 0.431 & 0.040 & 0.457\\
 Bridge, retail and industrial production & 0.850 & 0.453 & 0.004 & 0.447\\
-Bridge, payrolls and sentiment & 0.835 & 0.505 & -0.042 & 0.454\\
+Bridge, payrolls and sentiment & 0.835 & 0.505 & $-$0.042 & 0.454\\
 Bridge, averaging monthly growth rates & 0.950 & 0.509 & 0.025 & 0.448\\
 \bottomrule
 \end{tabular}
@@ -345,8 +346,8 @@ in May. Without 2020 the first month does as well as the whole quarter.
 
 The last two rows make the same nowcasts from an equation fitted to whole
 quarters. On these data they do no worse. Their RMSEs are lower with 2020
-included and the same without it, and their intervals hold about as often. The simulations
-above show that this cannot be relied on.
+included and about the same without it, and their intervals hold about as
+often. The simulations above show that this cannot be relied on.
 
 \section{Testing equal predictive accuracy}\label{testing-equal-predictive-accuracy}
 
@@ -496,13 +497,13 @@ in both.
 
 In the package, \code{nc\_bridge()} dropped the quarter being nowcast
 and returned the fitted value for the last published one, so the
-earlier paper never showed a nowcast. When the current quarter was not
-over, the equation was fitted to whole quarters and given the months to
-hand, which can make the interval too narrow. The rolling window used one
+earlier paper never showed a nowcast. If the user added a row for a
+quarter that was not over, the equation was fitted to whole quarters and
+given the months to hand, which can make the interval too narrow. The rolling window used one
 quarter fewer than it was asked to. The backtest results in that
 version can be reproduced, but they came from averaging monthly growth
 rates, which is not how GDP growth is measured. This version averages
-levels first, which changes every result in the paper.
+levels first, which changes every result that uses the indicators.
 
 Several statements were wrong. The paper said that retail sales and
 industrial production dominate the equation, when its own figure showed

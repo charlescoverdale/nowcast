@@ -1,6 +1,8 @@
 # How often do 95 per cent intervals hold the outcome when the quarter is not
 # over? Simulated data, two ways of treating the earlier quarters. Writes
 # paper/tables/coverage.csv. Run from the package root. Takes about 20 minutes.
+# With 2,000 runs a figure can be out by two or three points: 20,000 runs give
+# 51 per cent, not 47.5, for the first case.
 #
 #   Rscript paper/coverage.R
 

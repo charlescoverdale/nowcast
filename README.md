@@ -200,7 +200,8 @@ cbind(months = 1:3, do.call(rbind, rows))
 #> 3      3 0.6025385 0.3894140  0.02262448
 ```
 
-The second month brings a large gain, and the third very little.
+The second month brings a large gain. The third brings none: the
+root-mean-squared error is slightly higher than with two.
 
 ## Functions
 

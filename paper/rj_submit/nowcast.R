@@ -29,9 +29,12 @@ knitr::include_graphics("figures/fig2_backtest.pdf")
 ## ----metrics------------------------------------------------------------------
 m <- read.csv("tables/metrics.csv", check.names = FALSE)
 names(m)[5] <- "RMSE ex. 2020"
-knitr::kable(m,
+m[-1] <- lapply(m[-1], function(x) {
+  gsub("-", "$-$", formatC(x, format = "f", digits = 3), fixed = TRUE)
+})
+knitr::kable(m, escape = FALSE, align = "lrrrr",
              caption = "Backtest errors for US real GDP growth, in percentage points, over 56 quarters from 2012 to 2025 with an expanding window. The last column leaves out the four quarters of 2020 from the evaluation. All bridge equations include one lag of GDP growth unless the row says otherwise. All but the last row average the levels of the indicators before taking growth rates.",
-             booktabs = TRUE, digits = 3, linesep = "")
+             booktabs = TRUE, linesep = "")
 
 
 ## ----window, fig.cap = "Nowcast errors from expanding and rolling windows, for the same four-indicator equation. The rolling window uses 40 quarters.", fig.alt = "A line chart of nowcast errors from 2012 to 2025. The two lines nearly coincide and stay within about two percentage points of zero, except in the second quarter of 2020, when the expanding-window error is about plus 2.7 and the rolling-window error about minus 12.8."----

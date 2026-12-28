@@ -168,7 +168,8 @@ e <- vapply(rows, function(x) x$rmse, 0)
 stopifnot(e[1] > 1.3 * e[2], abs(e[3] / e[2] - 1) < 0.1)
 ```
 
-The second month brings a large gain, and the third very little.
+The second month brings a large gain. The third brings none: the
+root-mean-squared error is slightly higher than with two.
 
 ## Functions
 

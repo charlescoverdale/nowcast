@@ -22,9 +22,9 @@
 #'
 #' Fitting to complete quarters instead, and feeding in the one month, gives
 #' intervals that can be too narrow. In simulations with one month of data, 95
-#' percent intervals made that way held the true value between 48 and 90 percent
-#' of the time (`paper/coverage.R` in the GitHub repository). On US GDP from 2012
-#' to 2025 the two do about equally well.
+#' percent intervals made that way held the true value between about 50 and 90
+#' percent of the time (`paper/coverage.R` in the GitHub repository). On US GDP
+#' from 2012 to 2025 the two do about equally well.
 #'
 #' Use `months` to set the cut-off yourself, for example to see how accuracy
 #' improves as each month arrives.
@@ -66,7 +66,7 @@
 #' @param agg_fun Function that turns the observations of a period into one
 #'   number (default [mean]).
 #'
-#' @return An `nc_dataset` object — a list with components:
+#' @return An `nc_dataset` object, a list with components:
 #' \describe{
 #'   \item{data}{A data frame with `date` (first day of the quarter or year)
 #'     plus columns for the target and each indicator. For each indicator,

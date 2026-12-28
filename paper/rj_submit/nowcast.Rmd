@@ -1,6 +1,6 @@
 ---
 title: "nowcast: Economic Nowcasting with Bridge Equations and Real-Time Evaluation in R"
-date: "2026-12-27"
+date: "2026-12-28"
 abstract: >
   The nowcast package provides bridge-equation nowcasting in R. It
   estimates a low-frequency macroeconomic variable (typically quarterly
@@ -109,9 +109,10 @@ each date, before later revisions; @croushore2003real built such a data
 set for the United States. A pseudo-real-time evaluation uses earlier
 periods only, but in their revised form. @giannone2008nowcasting
 formalise how a nowcast is updated as each release arrives.
-@aruoba2009real estimate a daily index of US business conditions from
-mixed-frequency data, and @bok2018macroeconomic describe the platform
-behind the New York Fed's nowcast.
+@aruoba2009real set out the framework behind the Philadelphia Fed's index
+of business conditions, which combines weekly, monthly, and quarterly
+data, and @bok2018macroeconomic describe the platform behind the New York
+Fed's nowcast.
 
 **Comparing nowcasts.** The Diebold-Mariano test [@diebold1995comparing]
 compares the losses of two sets of forecasts under the null hypothesis
@@ -193,9 +194,9 @@ stopifnot(all(abs(cv$same - 95) < 2), all(cv$whole < cv$same))
 
 This matters most for the prediction interval. In simulations with one
 month of data, 95 per cent intervals from an equation fitted to whole
-quarters held the outcome between `r round(min(one$whole))` and
-`r round(max(one$whole))` per cent of the time, and with two months
-between `r round(min(two$whole))` and `r round(max(two$whole))`. With the
+quarters held the outcome between about `r round(min(one$whole), -1)`
+and `r round(max(one$whole), -1)` per cent of the time, and with two
+months between `r round(min(two$whole))` and `r round(max(two$whole))`. With the
 same months used in every quarter the range is
 `r round(min(cv$same))` to `r round(max(cv$same))` per cent. The
 simulations have 60 quarters, an indicator that is either a monthly rate
@@ -215,7 +216,7 @@ The other order, averaging the monthly growth rates, measures something
 else. The mean of the three monthly log changes in a quarter is a third
 of the change from the last month of the previous quarter to the last
 month of this one, so it ignores the path in between. Outside 2020 the
-correlation between the two measures runs from 0.61 for sentiment to
+correlation between the two measures runs from 0.60 for sentiment to
 0.98 for payrolls. When a series falls and recovers within a quarter,
 they can even differ in sign. In the second quarter of 2020, average US
 retail sales were 7.0 per cent below the first quarter, but sales in
@@ -302,9 +303,12 @@ variants.
 ```{r metrics}
 m <- read.csv("tables/metrics.csv", check.names = FALSE)
 names(m)[5] <- "RMSE ex. 2020"
-knitr::kable(m,
+m[-1] <- lapply(m[-1], function(x) {
+  gsub("-", "$-$", formatC(x, format = "f", digits = 3), fixed = TRUE)
+})
+knitr::kable(m, escape = FALSE, align = "lrrrr",
              caption = "Backtest errors for US real GDP growth, in percentage points, over 56 quarters from 2012 to 2025 with an expanding window. The last column leaves out the four quarters of 2020 from the evaluation. All bridge equations include one lag of GDP growth unless the row says otherwise. All but the last row average the levels of the indicators before taking growth rates.",
-             booktabs = TRUE, digits = 3, linesep = "")
+             booktabs = TRUE, linesep = "")
 ```
 
 Over all quarters the four-indicator equation has an RMSE of 0.59,
@@ -351,8 +355,8 @@ in May. Without 2020 the first month does as well as the whole quarter.
 
 The last two rows make the same nowcasts from an equation fitted to whole
 quarters. On these data they do no worse. Their RMSEs are lower with 2020
-included and the same without it, and their intervals hold about as often. The simulations
-above show that this cannot be relied on.
+included and about the same without it, and their intervals hold about as
+often. The simulations above show that this cannot be relied on.
 
 # Testing equal predictive accuracy
 
@@ -481,13 +485,13 @@ in both.
 
 In the package, \code{nc\_bridge()} dropped the quarter being nowcast
 and returned the fitted value for the last published one, so the
-earlier paper never showed a nowcast. When the current quarter was not
-over, the equation was fitted to whole quarters and given the months to
-hand, which can make the interval too narrow. The rolling window used one
+earlier paper never showed a nowcast. If the user added a row for a
+quarter that was not over, the equation was fitted to whole quarters and
+given the months to hand, which can make the interval too narrow. The rolling window used one
 quarter fewer than it was asked to. The backtest results in that
 version can be reproduced, but they came from averaging monthly growth
 rates, which is not how GDP growth is measured. This version averages
-levels first, which changes every result in the paper.
+levels first, which changes every result that uses the indicators.
 
 Several statements were wrong. The paper said that retail sales and
 industrial production dominate the equation, when its own figure showed

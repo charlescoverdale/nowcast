@@ -41,7 +41,7 @@ default (\code{NULL}) follows the frequency of each indicator: for monthly data,
 number (default \link{mean}).}
 }
 \value{
-An \code{nc_dataset} object — a list with components:
+An \code{nc_dataset} object, a list with components:
 \describe{
 \item{data}{A data frame with \code{date} (first day of the quarter or year)
 plus columns for the target and each indicator. For each indicator,
@@ -81,9 +81,9 @@ message gives it.
 
 Fitting to complete quarters instead, and feeding in the one month, gives
 intervals that can be too narrow. In simulations with one month of data, 95
-percent intervals made that way held the true value between 48 and 90 percent
-of the time (\code{paper/coverage.R} in the GitHub repository). On US GDP from 2012
-to 2025 the two do about equally well.
+percent intervals made that way held the true value between about 50 and 90
+percent of the time (\code{paper/coverage.R} in the GitHub repository). On US GDP
+from 2012 to 2025 the two do about equally well.
 
 Use \code{months} to set the cut-off yourself, for example to see how accuracy
 improves as each month arrives.

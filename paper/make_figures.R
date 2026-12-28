@@ -291,6 +291,10 @@ print(now)
 spring <- as.Date("2020-04-01")
 print(round(rbind(monthly = unlist(aligned_mg$data[aligned_mg$data$date == spring, names(ind)]),
                   quarterly = unlist(aligned$data[aligned$data$date == spring, names(ind)])), 1))
+# How alike the two measures are, over the complete quarters outside 2020
+k <- !is.na(aligned$data$target) & format(aligned$data$date, "%Y") != "2020"
+cat("Correlation of the two measures:",
+    round(diag(cor(aligned$data[k, names(ind)], aligned_mg$data[k, names(ind)])), 2), "\n")
 print(nc_ragged_edge(nc_align(gdp_growth, retail = retail, indpro = indpro,
                               payrolls = payrolls, sentiment = sentiment)))
 # Clark and West (2007), for a small model nested in a large one

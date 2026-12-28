@@ -3,7 +3,7 @@ title: "nowcast"
 subtitle: "Bridge-equation nowcasting and real-time evaluation in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-26"
+date: "2026-12-28"
 date-format: "MMMM YYYY"
 format:
   beamer:
@@ -41,10 +41,9 @@ Alignment, bridge estimation, backtesting, one consistent interface.
 \end{center}
 
 ::: notes
-Open with the question, not the package. The problem: nowcasting is
-standard at every central bank but the R ecosystem covers it
-piecemeal. We need a single interface that handles alignment,
-estimation, and evaluation end-to-end.
+Open with the question, not the package. Several R packages cover parts of
+this. This one takes a bridge equation from raw series to an evaluated
+nowcast.
 :::
 
 
@@ -129,7 +128,7 @@ In April 2026, retail sales had **two months** of the first quarter.
 
 In simulations with one month of data, 95 per cent intervals held the outcome:
 
-- Equation fitted to whole quarters: **48 to 90 per cent** of the time
+- Equation fitted to whole quarters: **about 50 to 90 per cent** of the time
 - Same months in every quarter: **94 to 96 per cent**
 
 ::: notes
