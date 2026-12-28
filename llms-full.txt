@@ -78,7 +78,7 @@ nc_align(
 
 **Returns**
 
-An `nc_dataset` object — a list with components:
+An `nc_dataset` object, a list with components:
 
 - `data`: A data frame with `date` (first day of the quarter or year) plus columns for the target and each indicator. For each indicator, a column ending in _n_months counts the observations used.
 - `target_col`: Name of the target column.
