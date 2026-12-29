@@ -53,8 +53,10 @@ nc_align(
   low-frequency period, used to say when a period has gaps. The default
   (`NULL`) follows the frequency of each indicator: for monthly data, 3
   with a quarterly target and 12 with an annual one. Set it to 2 for a
-  survey that runs in two months of each quarter. Daily and weekly data
-  have gaps when a month has no value.
+  survey that runs in two months of each quarter, and set `months`
+  yourself while the quarter is not over: the default cut-off needs a
+  survey for every month. Daily and weekly data have gaps when a month
+  has no value.
 
 - agg_fun:
 
