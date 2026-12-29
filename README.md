@@ -48,9 +48,11 @@ edge. `nowcast` does three things:
 | Test of equal accuracy | Yes | No | No | No |
 
 Use `midasr` or `dfms` if you want those models, and `bridgr` if you
-want the missing months forecast. `nowcast` is for getting from raw
-series to a bridge equation, and to evidence of how far to trust it, in
-a few lines.
+want the missing months forecast.
+
+We built `nowcast` to be the simple option. It takes you from raw series
+to a bridge equation in a few lines, and tests how far you can trust the
+result.
 
 ## Installation
 
