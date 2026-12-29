@@ -7,7 +7,7 @@
 #' nowcast is compared against the actual value at period *i*.
 #'
 #' With data from [nc_align()], each past quarter is nowcast from the same months
-#' as the current one, so the errors are those to expect at this point in the
+#' (or days) as the current one, so the errors are those to expect at this point in the
 #' quarter. Use the `months` argument of [nc_align()] to measure accuracy at
 #' other points.
 #'
@@ -15,7 +15,10 @@
 #' throughout, not the data that would have been available at each point
 #' in time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
 #' data revisions can be material for some variables, so results may
-#' overstate true real-time accuracy.
+#' overstate true real-time accuracy. A real-time evaluation needs a new table
+#' for each date. This function takes one, so for that call [nc_align()] and
+#' [nc_bridge()] once for each date, with the figures published by then
+#' (`paper/real_time.R` in the GitHub repository is an example).
 #'
 #' Prediction intervals are computed using the full prediction standard
 #' error from `predict.lm(..., interval = "prediction")`, accounting for
@@ -26,7 +29,7 @@
 #' target. Lags are matched by date, so the period after a missing row has no
 #' first lag. Messages say how many periods are left out.
 #'
-#' @param formula A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
+#' @param formula A formula for the bridge equation, as in [nc_bridge()].
 #' @param data A data frame (or `nc_dataset`) with a `date` column.
 #' @param method Character. Currently only `"bridge"` is supported.
 #' @param ar_order Integer. Number of autoregressive lags of the target to
@@ -90,6 +93,7 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   if (ar_order > 0) validate_unique_dates(dates)
   index <- period_index(dates)
   validate_columns(formula, data)
+  formula <- expand_dot(formula, data, target_name)
   n <- nrow(data)
 
   if (start >= n) {
@@ -105,7 +109,6 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
     fit_data[[ar_names[lag]]] <- lag_by_period(data[[target_name]], index, lag)
   }
   all_vars <- all.vars(work_formula)
-  if ("." %in% all_vars) all_vars <- names(fit_data)
   complete <- stats::complete.cases(fit_data[, all_vars, drop = FALSE])
 
   for (i in (start + 1):n) {

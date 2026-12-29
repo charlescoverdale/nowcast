@@ -16,7 +16,7 @@ nc_backtest(
 )
 }
 \arguments{
-\item{formula}{A formula for the bridge equation (e.g. \code{target ~ ind1 + ind2}).}
+\item{formula}{A formula for the bridge equation, as in \code{\link[=nc_bridge]{nc_bridge()}}.}
 
 \item{data}{A data frame (or \code{nc_dataset}) with a \code{date} column.}
 
@@ -56,7 +56,7 @@ nowcast is compared against the actual value at period \emph{i}.
 }
 \details{
 With data from \code{\link[=nc_align]{nc_align()}}, each past quarter is nowcast from the same months
-as the current one, so the errors are those to expect at this point in the
+(or days) as the current one, so the errors are those to expect at this point in the
 quarter. Use the \code{months} argument of \code{\link[=nc_align]{nc_align()}} to measure accuracy at
 other points.
 
@@ -64,7 +64,10 @@ This is a \strong{pseudo-real-time} exercise: it uses final revised data
 throughout, not the data that would have been available at each point
 in time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
 data revisions can be material for some variables, so results may
-overstate true real-time accuracy.
+overstate true real-time accuracy. A real-time evaluation needs a new table
+for each date. This function takes one, so for that call \code{\link[=nc_align]{nc_align()}} and
+\code{\link[=nc_bridge]{nc_bridge()}} once for each date, with the figures published by then
+(\code{paper/real_time.R} in the GitHub repository is an example).
 
 Prediction intervals are computed using the full prediction standard
 error from \code{predict.lm(..., interval = "prediction")}, accounting for

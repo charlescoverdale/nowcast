@@ -196,6 +196,20 @@ ar_columns <- function(ar_order) {
   if (ar_order > 0) paste0(".ar_", seq_len(ar_order)) else character(0)
 }
 
+# Replace the dot of `target ~ .` by the names of the indicators. The date and the
+# columns of nc_align() that count observations are not indicators.
+expand_dot <- function(formula, data, target_name) {
+  if (!"." %in% all.vars(formula[[3]])) return(formula)
+  counts <- intersect(names(data), paste0(names(data), "_n_months"))
+  indicators <- setdiff(names(data), c("date", target_name, counts))
+  if (length(indicators) == 0) {
+    cli_abort("{.arg data} has no indicators for the {.code .} in {.arg formula}.")
+  }
+  stats::formula(stats::terms(
+    formula, data = data[c(target_name, indicators)], simplify = TRUE
+  ))
+}
+
 # update() keeps every term; deparse() splits long formulas into pieces
 add_ar_terms <- function(formula, ar_names) {
   if (length(ar_names) == 0) return(formula)

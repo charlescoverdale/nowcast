@@ -35,8 +35,11 @@
 #' others.
 #'
 #' @param formula A formula with the target variable on the left-hand side
-#'   and indicator variables on the right (e.g. `target ~ ind1 + ind2`). The
-#'   left-hand side is the name of a column: transform the target beforehand.
+#'   and indicator variables on the right (e.g. `target ~ ind1 + ind2`), or
+#'   `target ~ .` for every indicator in `data`. The left-hand side is the name
+#'   of a column: transform the target beforehand. To use an indicator with a
+#'   lag, add it to `data` as a column of its own: `lag(ind1)` in a formula is
+#'   the same as `ind1`, because R's `lag()` shifts time series objects only.
 #' @param data A data frame (or `nc_dataset`) containing the variables in
 #'   `formula` plus a `date` column.
 #' @param newdata A one-row data frame with indicator values for the nowcast
@@ -96,6 +99,7 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
     }
   }
   validate_columns(formula, data)
+  formula <- expand_dot(formula, data, target_name)
 
   # Sort by date, so that lags and the last row mean what they say
   has_dates <- "date" %in% names(data)
@@ -137,8 +141,9 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       "x" = "{sum(cc)} {?has/have} the target, every indicator and every lag. It needs more than {needed}."
     ))
   }
+  train <- fit_data[cc, , drop = FALSE]
   fit <- tryCatch(
-    stats::lm(formula, data = fit_data[cc, , drop = FALSE]),
+    stats::lm(formula, data = train),
     error = function(e) {
       cli_abort(c(
         "Model fitting failed.",
@@ -147,6 +152,13 @@ nc_bridge <- function(formula, data, newdata = NULL, ar_order = 1L,
       ))
     }
   )
+
+  # `train` exists only in here. The environment of the formula takes its columns
+  # along, so that update() on the model finds them.
+  model_formula <- formula
+  environment(model_formula) <- list2env(train, parent = environment(formula))
+  attr(fit$terms, ".Environment") <- environment(model_formula)
+  fit$call <- call("lm", formula = model_formula)
 
   if (fit$df.residual < 1) {
     cli_abort("Too few periods to fit the equation: {sum(cc)} for {length(stats::coef(fit))} coefficients.")
@@ -278,16 +290,20 @@ breusch_godfrey <- function(fit) {
 }
 
 # Say when an indicator has fewer observations in the period being nowcast than
-# in the periods the equation was fitted to
+# in the periods the equation was fitted to. Monthly counts are all the same
+# apart from gaps. Counts of days and weeks differ a little from one quarter to the
+# next (90 to 92 days), so compare with the low end of the range, less 5 per cent.
 report_fewer_months <- function(data, pred_vars, row, fitted_rows) {
   fewer <- Filter(function(v) {
     count <- data[[paste0(v, "_n_months")]]
-    !is.null(count) && isTRUE(count[row] < stats::median(count[fitted_rows], na.rm = TRUE))
+    if (is.null(count)) return(FALSE)
+    usual <- stats::quantile(count[fitted_rows], 0.1, type = 1, na.rm = TRUE)
+    isTRUE(count[row] < 0.95 * usual)
   }, pred_vars)
   if (length(fewer) > 0) {
     cli_inform(c(
       "!" = "{.field {fewer}} {?has/have} fewer observations in this period than in the periods the equation was fitted to.",
-      "i" = "The interval is too narrow. By default, {.fn nc_align} uses the same months of every period."
+      "i" = "The interval is too narrow. Fill in the missing observations, or set {.arg months} in {.fn nc_align} to what this period has."
     ))
   }
 }

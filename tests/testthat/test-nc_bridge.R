@@ -228,3 +228,39 @@ test_that("nc_bridge returns Durbin-Watson statistic", {
   expect_true(is.numeric(result$details$dw_stat))
   expect_true(result$details$dw_stat > 0 && result$details$dw_stat < 4)
 })
+
+test_that("a dot stands for every indicator", {
+  set.seed(3)
+  gdp <- data.frame(date = seq(as.Date("2010-01-01"), by = "quarter", length.out = 40),
+                    value = rnorm(40))
+  monthly <- function(n) {
+    data.frame(date = seq(as.Date("2010-01-01"), by = "month", length.out = n),
+               value = rnorm(n))
+  }
+  # The aligned data also have a date and two columns of counts
+  a <- suppressMessages(nc_align(gdp, x = monthly(121), z = monthly(122)))
+  for (lags in 0:2) {
+    dot <- suppressMessages(nc_bridge(target ~ ., a, ar_order = lags))
+    full <- suppressMessages(nc_bridge(target ~ x + z, a, ar_order = lags))
+    expect_equal(coef(dot$model), coef(full$model))
+    expect_equal(dot$nowcast, full$nowcast)
+    dot <- suppressMessages(nc_backtest(target ~ ., a, ar_order = lags))
+    full <- suppressMessages(nc_backtest(target ~ x + z, a, ar_order = lags))
+    expect_equal(dot$results, full$results)
+  }
+  less <- suppressMessages(nc_bridge(target ~ . - z, a))
+  expect_equal(names(coef(less$model)), c("(Intercept)", "x", ".ar_1"))
+  expect_error(nc_bridge(target ~ ., a$data[c("date", "target")]), "no indicators")
+})
+
+test_that("update() works on the model", {
+  set.seed(3)
+  d <- data.frame(date = seq(as.Date("2010-01-01"), by = "quarter", length.out = 40),
+                  gdp = rnorm(40), a = rnorm(40), b = rnorm(40))
+  both <- suppressMessages(nc_bridge(gdp ~ a + b, d))
+  one <- suppressMessages(nc_bridge(gdp ~ a, d))
+  expect_equal(unname(coef(update(both$model, . ~ . - b))), unname(coef(one$model)))
+  # The model finds its data whatever the caller has by the same names
+  a <- b <- gdp <- "text"
+  expect_equal(coef(update(both$model)), coef(both$model))
+})

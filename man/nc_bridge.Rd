@@ -8,8 +8,11 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 }
 \arguments{
 \item{formula}{A formula with the target variable on the left-hand side
-and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}). The
-left-hand side is the name of a column: transform the target beforehand.}
+and indicator variables on the right (e.g. \code{target ~ ind1 + ind2}), or
+\code{target ~ .} for every indicator in \code{data}. The left-hand side is the name
+of a column: transform the target beforehand. To use an indicator with a
+lag, add it to \code{data} as a column of its own: \code{lag(ind1)} in a formula is
+the same as \code{ind1}, because R's \code{lag()} shifts time series objects only.}
 
 \item{data}{A data frame (or \code{nc_dataset}) containing the variables in
 \code{formula} plus a \code{date} column.}
