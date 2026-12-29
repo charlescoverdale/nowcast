@@ -6,23 +6,30 @@ output: github_document
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-", dpi = 150)
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(width = 90)
 fmt <- function(x, d = 1) formatC(x, format = "f", digits = d)
 ```
 
 # nowcast
 
-[![CRAN status](https://www.r-pkg.org/badges/version/nowcast)](https://CRAN.R-project.org/package=nowcast) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/nowcast)](https://CRAN.R-project.org/package=nowcast) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/nowcast)](https://CRAN.R-project.org/package=nowcast) [![R-CMD-check](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/nowcast)](https://CRAN.R-project.org/package=nowcast) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/nowcast)](https://CRAN.R-project.org/package=nowcast) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/nowcast)](https://CRAN.R-project.org/package=nowcast) [![R-CMD-check](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**nowcast** is an R package for economic nowcasting. It estimates the current state of a macroeconomic variable (like GDP) before the official figure is released, using monthly indicators that are available sooner.
+**This package is experimental.** The regression behind it is a standard method, but the way it handles missing months is the package's own.
 
-## Why nowcasting?
+Estimate GDP growth, or another quarterly figure, before it is published, from monthly indicators that come out sooner.
 
-US GDP is first published about four weeks after the quarter ends. Monthly figures for payrolls, retail sales and industrial production arrive while the quarter is still under way. Nowcasting uses them to estimate GDP growth now, before the official number appears.
+## What is nowcasting?
 
-The core difficulty is the **ragged edge**. Indicators come out with different delays, so on any given day payrolls may reach March while retail sales stop in February. Average whatever months you have, and the current quarter is measured differently from every quarter the model was fitted to.
+US GDP is first published about four weeks after a quarter ends. Monthly figures on jobs, retail sales and industrial production come out while the quarter is still under way. Nowcasting uses them to estimate GDP growth for the current quarter.
 
-**nowcast** deals with that when it lines the series up, estimates a bridge equation (a regression of quarterly growth on monthly indicators averaged to quarters), and tests how well the same nowcast would have done in the past.
+Indicators are published with different delays, so the last quarter in the data usually has some months missing. This is called the ragged edge. `nowcast` does three things:
+
+- It lines up the monthly and quarterly series, and deals with the missing months
+- It estimates a bridge equation, which is a regression of quarterly growth on the quarterly averages of the monthly indicators
+- It tests how accurate the same nowcast would have been in the past
 
 ## How is this different from what already exists?
 
@@ -112,12 +119,33 @@ GDP is estimated to have grown by `r fmt(now$nowcast)` per cent in the first qua
 
 `nc_backtest()` goes back through the sample. At each quarter it fits the equation to earlier quarters only, and nowcasts the next one:
 
-```{r backtest, fig.width = 8, fig.height = 4, fig.cap = "", fig.alt = "Line chart of US quarterly GDP growth and the nowcast made for each quarter from 2012 to 2025. The two are close in most quarters, and the nowcast follows the fall and rebound of 2020."}
+```{r}
 bt <- nc_backtest(target ~ payrolls + industry + retail, data = aligned, start = 40)
 bt
-par(mar = c(3, 4, 3, 1))
-plot(bt, main = "US GDP growth and its nowcast", ylab = "Per cent on the previous quarter")
+
+# plot(bt) draws a quick version of this chart
 ```
+
+```{r backtest, echo = FALSE, fig.cap = "", fig.alt = "Line chart of US quarterly GDP growth and the nowcast made for each quarter from 2012 to 2025, with a band for the 95 per cent interval. The two are close in most quarters, and the nowcast follows the fall and rebound of 2020."}
+local({
+  b <- bt$results
+  ggplot(b, aes(date)) +
+    geom_ribbon(aes(ymin = ci_lower, ymax = ci_upper), fill = "#dbe6f1") +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line(aes(y = actual), colour = red, linewidth = 1) +
+    geom_line(aes(y = nowcast), colour = blue, linewidth = 1) +
+    tag(as.Date("2020-11-01"), 6.7, "Published GDP growth", red) +
+    tag(as.Date("2020-11-01"), 5.2, "Nowcast, with its 95% interval", blue) +
+    scale_y_continuous(breaks = seq(-10, 10, 5), labels = function(x) minus(paste0(x, "%"))) +
+    scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+    words("The nowcast followed the slump and rebound of 2020",
+          "US GDP growth on the quarter before, and a nowcast fitted on earlier quarters only",
+          "US Bureau of Economic Analysis, and calculations with nowcast") +
+    theme_readme()
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/nowcast/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 r <- bt$results
