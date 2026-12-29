@@ -373,3 +373,14 @@ test_that("the message does not vouch for the interval when there are gaps", {
   expect_message(nc_align(gdp, x = days[format(days$date, "%Y-%m") != "2020-07", ]),
                  "fewer observations")
 })
+
+test_that("a survey in two months of each quarter works with freq_ratio and months", {
+  months <- seq(as.Date("2015-01-01"), by = "month", length.out = 37)
+  survey <- data.frame(date = months, value = seq_along(months))
+  survey <- survey[(as.POSIXlt(survey$date)$mon %% 3) < 2, ] # First two months of each
+  gdp <- data.frame(date = seq(as.Date("2015-01-01"), by = "quarter", length.out = 12), value = 1:12)
+  # January 2018 alone: every other quarter then uses its first month alone too
+  one <- suppressMessages(nc_align(gdp, survey = survey, freq_ratio = 2, months = 1))
+  expect_equal(one$data$survey, survey$value[c(TRUE, FALSE)])
+  expect_equal(unname(one$data$survey_n_months), rep(1L, 13))
+})
