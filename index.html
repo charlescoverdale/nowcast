@@ -48,14 +48,19 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="nowcast">nowcast<a class="anchor" aria-label="anchor" href="#nowcast"></a>
 </h1></div>
-<p><a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://www.r-pkg.org/badges/version/nowcast" alt="CRAN status"></a> <a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/nowcast" alt="CRAN downloads"></a> <a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/nowcast" alt="Total Downloads"></a> <a href="https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></p>
-<p><strong>nowcast</strong> is an R package for economic nowcasting. It estimates the current state of a macroeconomic variable (like GDP) before the official figure is released, using monthly indicators that are available sooner.</p>
+<p><a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://www.r-pkg.org/badges/version/nowcast" alt="CRAN status"></a> <a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/nowcast" alt="CRAN downloads"></a> <a href="https://CRAN.R-project.org/package=nowcast" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/nowcast" alt="Total Downloads"></a> <a href="https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/nowcast/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></p>
+<p><strong>This package is experimental.</strong> The regression behind it is a standard method, but the way it handles missing months is the package’s own.</p>
+<p>Estimate GDP growth, or another quarterly figure, before it is published, from monthly indicators that come out sooner.</p>
 <div class="section level2">
-<h2 id="why-nowcasting">Why nowcasting?<a class="anchor" aria-label="anchor" href="#why-nowcasting"></a>
+<h2 id="what-is-nowcasting">What is nowcasting?<a class="anchor" aria-label="anchor" href="#what-is-nowcasting"></a>
 </h2>
-<p>US GDP is first published about four weeks after the quarter ends. Monthly figures for payrolls, retail sales and industrial production arrive while the quarter is still under way. Nowcasting uses them to estimate GDP growth now, before the official number appears.</p>
-<p>The core difficulty is the <strong>ragged edge</strong>. Indicators come out with different delays, so on any given day payrolls may reach March while retail sales stop in February. Average whatever months you have, and the current quarter is measured differently from every quarter the model was fitted to.</p>
-<p><strong>nowcast</strong> deals with that when it lines the series up, estimates a bridge equation (a regression of quarterly growth on monthly indicators averaged to quarters), and tests how well the same nowcast would have done in the past.</p>
+<p>US GDP is first published about four weeks after a quarter ends. Monthly figures on jobs, retail sales and industrial production come out while the quarter is still under way. Nowcasting uses them to estimate GDP growth for the current quarter.</p>
+<p>Indicators are published with different delays, so the last quarter in the data usually has some months missing. This is called the ragged edge. <code>nowcast</code> does three things:</p>
+<ul>
+<li>It lines up the monthly and quarterly series, and deals with the missing months</li>
+<li>It estimates a bridge equation, which is a regression of quarterly growth on the quarterly averages of the monthly indicators</li>
+<li>It tests how accurate the same nowcast would have been in the past</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
@@ -184,9 +189,10 @@
 <span><span class="co">#&gt; • RMSE: 0.5223</span></span>
 <span><span class="co">#&gt; • MAE: 0.3826</span></span>
 <span><span class="co">#&gt; • Bias: -0.0466</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">bt</span>, main <span class="op">=</span> <span class="st">"US GDP growth and its nowcast"</span>, ylab <span class="op">=</span> <span class="st">"Per cent on the previous quarter"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-backtest-1.png" alt="Line chart of US quarterly GDP growth and the nowcast made for each quarter from 2012 to 2025. The two are close in most quarters, and the nowcast follows the fall and rebound of 2020."></p>
+<span></span>
+<span><span class="co"># plot(bt) draws a quick version of this chart</span></span></code></pre></div>
+<p><img src="reference/figures/README-backtest-1.png" alt="Line chart of US quarterly GDP growth and the nowcast made for each quarter from 2012 to 2025, with a band for the 95 per cent interval. The two are close in most quarters, and the nowcast follows the fall and rebound of 2020."></p>
+<p><sub>The code for the charts on this page is in <a href="https://github.com/charlescoverdale/nowcast/blob/main/README.Rmd" class="external-link">README.Rmd</a>.</sub></p>
 <p>The nowcast followed the collapse and rebound of 2020: over all 56 quarters its root-mean-squared error is 0.52 points, against 1.59 for simply guessing the average growth so far. Leave 2020 out and the gap nearly closes, at 0.42 against 0.46. In ordinary quarters the average is hard to beat, and it is worth knowing that before you quote a nowcast.</p>
 </div>
 <div class="section level3">
