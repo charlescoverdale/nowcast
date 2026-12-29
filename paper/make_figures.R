@@ -286,6 +286,22 @@ cat(sprintf("rolling RMSE %.2f, %.2f without 2020\n", rmse(bt$rolling),
             rmse(bt$rolling, !in_2020)))
 print(cbind(dates[in_2020], bt$rolling$results[in_2020, 2:4]))
 print(round(cbind(df4[-1], p = summary(now$model)$coefficients[names(ind), 4]), 3))
+# The effect of one standard deviation of each indicator, with and without 2020
+effects <- function(keep) {
+  d <- model.frame(now$model)[keep, ]
+  f <- lm(target ~ ., data = d)
+  rbind(coefficient = coef(f)[names(ind)],
+        `one sd` = coef(f)[names(ind)] * vapply(d[names(ind)], sd, 0),
+        p = summary(f)$coefficients[names(ind), 4])
+}
+ordinary <- format(now$fitted_values$date, "%Y") != "2020"
+cat("\nAll", length(ordinary), "quarters\n"); print(round(effects(TRUE), 3))
+cat("Without 2020\n"); print(round(effects(ordinary), 3))
+# How much of GDP growth the indicators explain when the quarter is over
+full <- suppressMessages(nc_bridge(all_four, aligned))
+k <- format(full$fitted_values$date, "%Y") != "2020"
+cat("R-squared, whole quarters:", round(full$details$r_squared, 2), " without 2020:",
+    round(summary(lm(target ~ ., data = model.frame(full$model)[k, ]))$r.squared, 2), "\n")
 cat("AR term:", round(coef(now$model)[[".ar_1"]], 2), " n:", now$details$n_obs, "\n")
 print(now)
 spring <- as.Date("2020-04-01")

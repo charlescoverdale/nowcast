@@ -13,9 +13,11 @@ knitr::include_graphics("figures/fig1_ragged_edge.pdf")
 
 ## ----coverage-----------------------------------------------------------------
 cv <- read.csv("tables/coverage.csv")
-one <- cv[cv$Months == 1, ]
-two <- cv[cv$Months == 2, ]
-stopifnot(all(abs(cv$same - 95) < 2), all(cv$whole < cv$same))
+whole <- function(r2, months, end) {
+  round(end(cv$whole[cv$R2 == r2 & cv$Months == months]))
+}
+stopifnot(all(round(cv$same) == 95), all(cv$whole < cv$same + 0.3),
+          whole(0.8, 1, min) < whole(0.5, 1, min), whole(0.5, 1, min) < whole(0.2, 1, min))
 
 
 ## ----coeffs, fig.cap = "Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. Retail sales and sentiment are measured over the first two months of each quarter. The equation also has an intercept and one lag of GDP growth.", fig.alt = "A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.35, with an interval from 0.22 to 0.48. Industrial production is about 0.18 and retail sales about 0.16, both with intervals above zero. Consumer sentiment is close to zero and its interval includes zero."----
@@ -47,6 +49,18 @@ names(mo) <- c("Months of data", "RMSE", "RMSE ex. 2020", "Inside interval")
 stopifnot(mo$RMSE[4] < mo$RMSE[1], mo$RMSE[5] < mo$RMSE[2])
 knitr::kable(mo,
              caption = "The four-indicator equation with one, two, and three months of data in the quarter being nowcast. The last column counts the quarters, out of 56, whose growth was inside the 95 per cent interval. The last two rows put one or two months into an equation fitted to whole quarters.",
+             booktabs = TRUE, digits = 2, linesep = "")
+
+
+## ----realtime-----------------------------------------------------------------
+rt <- read.csv("tables/real_time.csv")
+stopifnot(rt$scored == c("first", "revised"), rt$bridge < rt$mean / 2,
+          rt$bridge_ex2020[1] > rt$mean_ex2020[1], rt$bridge_ex2020[2] < rt$mean_ex2020[2])
+rt$scored <- c("First release", "Figures of April 2026")
+names(rt) <- c("Scored against", "Bridge", "Mean", "Bridge ex. 2020",
+               "Mean ex. 2020", "Inside")
+knitr::kable(rt,
+             caption = "Root-mean-squared errors of nowcasts made from the figures known on the day before the first release of GDP for each quarter, 2012 to 2025. The bridge equation is the four-indicator one, and the mean is that of GDP growth as published by then. The last column counts the quarters, out of 56, whose growth was inside the 95 per cent interval of the bridge equation.",
              booktabs = TRUE, digits = 2, linesep = "")
 
 

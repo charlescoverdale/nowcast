@@ -1,6 +1,6 @@
 ---
-title: "nowcast: Economic Nowcasting with Bridge Equations and Real-Time Evaluation in R"
-date: "2026-12-28"
+title: "nowcast: Economic Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation in R"
+date: "2026-12-29"
 abstract: >
   The nowcast package provides bridge-equation nowcasting in R. It
   estimates a low-frequency macroeconomic variable (typically quarterly
@@ -15,7 +15,8 @@ abstract: >
   with the Harvey-Leybourne-Newbold correction compares two sets of
   forecast errors. In an application to US GDP growth from 2012 to 2025
   the bridge equation has little advantage over the historical mean in
-  ordinary quarters and a large one in 2020. Averaging the monthly
+  ordinary quarters and a large one in 2020. With the figures known at the
+  time, the small advantage disappears. Averaging the monthly
   levels before taking growth rates, instead of after, lowers the error
   from 0.95 to 0.59 percentage points, again because of 2020. The package is pure R, imports only
   cli and rlang beyond base R, and is available on CRAN. This version of the
@@ -66,9 +67,10 @@ frames of dates and values, with no dependence on \CRANpkg{xts},
 \CRANpkg{zoo}, or the format of any data provider.
 
 Several R packages cover parts of this work. \CRANpkg{bridgr} estimates
-bridge and MIDAS-style equations, and forecasts the missing months of
-each indicator. \CRANpkg{nowcast} instead fits the equation to the
-months that are known. \CRANpkg{midasr}
+bridge and MIDAS-style equations. It can forecast the missing months of
+each indicator or, since version 1.0.0, use the latest complete block of
+data at the same point in every quarter. \CRANpkg{nowcast} fits the
+equation to the months of each quarter that are known. \CRANpkg{midasr}
 [@ghysels2016midasr] covers mixed-data-sampling (MIDAS) regressions,
 with recursive and rolling forecasts. \CRANpkg{dfms} estimates dynamic
 factor models, including models that mix monthly and quarterly data.
@@ -183,24 +185,34 @@ target: here the first two months of retail sales and sentiment, and all
 three of payrolls and industrial production. A message says so. The
 equation is then fitted to what is known when the nowcast is made, and a
 backtest measures the accuracy of a nowcast made at that point in the
-quarter. The \code{months} argument sets the number by hand.
+quarter. Daily series are cut at the same day of every quarter, and weekly
+series after the same number of weeks. The \code{months} argument sets the
+number of months by hand.
 
 ```{r coverage}
 cv <- read.csv("tables/coverage.csv")
-one <- cv[cv$Months == 1, ]
-two <- cv[cv$Months == 2, ]
-stopifnot(all(abs(cv$same - 95) < 2), all(cv$whole < cv$same))
+whole <- function(r2, months, end) {
+  round(end(cv$whole[cv$R2 == r2 & cv$Months == months]))
+}
+stopifnot(all(round(cv$same) == 95), all(cv$whole < cv$same + 0.3),
+          whole(0.8, 1, min) < whole(0.5, 1, min), whole(0.5, 1, min) < whole(0.2, 1, min))
 ```
 
-This matters most for the prediction interval. In simulations with one
-month of data, 95 per cent intervals from an equation fitted to whole
-quarters held the outcome between about `r round(min(one$whole), -1)`
-and `r round(max(one$whole), -1)` per cent of the time, and with two
-months between `r round(min(two$whole))` and `r round(max(two$whole))`. With the
-same months used in every quarter the range is
-`r round(min(cv$same))` to `r round(max(cv$same))` per cent. The
-simulations have 60 quarters, an indicator that is either a monthly rate
-or a growing level, and three degrees of persistence.
+This matters most for the prediction interval, and it matters more the
+closer the indicator follows the target. Take one month of data, and an
+indicator that would explain 80 per cent of the variance of the target over
+a whole quarter. In simulations, 95 per cent intervals from an equation
+fitted to whole quarters then held the outcome between `r whole(0.8, 1, min)`
+and `r whole(0.8, 1, max)` per cent of the time. With two months the range is
+`r whole(0.8, 2, min)` to `r whole(0.8, 2, max)`. For an indicator that
+explains 50 per cent, one month gives `r whole(0.5, 1, min)` to
+`r whole(0.5, 1, max)`, and for one that explains 20 per cent,
+`r whole(0.2, 1, min)` to `r whole(0.2, 1, max)`. With the same months used in
+every quarter the figure is 95 per cent throughout. The simulations have 60
+quarters, an indicator that is either a monthly rate or a growing level, and
+three degrees of persistence, which give the ranges. Outside 2020, the four
+indicators used below and one lag explain 53 per cent of the variance of US GDP
+growth.
 
 ## Average first, then take growth rates
 
@@ -210,7 +222,9 @@ way: average its monthly levels to quarters, then take the growth rate.
 In the package this is the \code{transform} argument of
 \code{nc\_align()}, with \code{"log\_diff"} for growth in per cent and
 \code{"diff"} for a difference. When a quarter is not over, its known
-months are compared with the average of the whole quarter before.
+months are compared with the average of the whole quarter before. If a
+month is missing from either quarter the change is left blank, because an
+average of the other months is not the average of the quarter.
 
 The other order, averaging the monthly growth rates, measures something
 else. The mean of the three monthly log changes in a quarter is a third
@@ -242,7 +256,7 @@ aligned <- nc_align(
 )
 #> i Months of data in the quarter to be nowcast: retail (2 of 3) and
 #>   sentiment (2 of 3).
-#> i Every quarter uses the same months, so the interval allows for this.
+#> i Every quarter is cut at the same point, so the interval allows for this.
 nc_bridge(target ~ retail + indpro + payrolls + sentiment, data = aligned)
 #> i Nowcast for 2026-01-01. The last published target is 2025-10-01.
 #> -- Nowcast (Bridge Equation) ----------------------------------------
@@ -265,6 +279,13 @@ fixed. Industrial production and retail sales follow at 0.18 and 0.16.
 The coefficient on sentiment, per index point, is not distinguishable
 from zero.
 
+The lead of payrolls rests on 2020. Over all 95 quarters, one standard
+deviation of payrolls goes with 0.52 points of GDP growth, against 0.38 for
+industrial production and 0.36 for retail sales. Fitted without the four
+quarters of 2020, the equation puts retail sales first at 0.22, then
+industrial production at 0.14 and payrolls at 0.12. The coefficient of
+payrolls is then 0.26, with a $p$-value of 0.05.
+
 ```{r coeffs, fig.cap = "Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. Retail sales and sentiment are measured over the first two months of each quarter. The equation also has an intercept and one lag of GDP growth.", fig.alt = "A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.35, with an interval from 0.22 to 0.48. Industrial production is about 0.18 and retail sales about 0.16, both with intervals above zero. Consumer sentiment is close to zero and its interval includes zero."}
 knitr::include_graphics("figures/fig4_coefficients.pdf")
 ```
@@ -283,8 +304,8 @@ Two features make this easier than nowcasting in real time. The data are
 the revised figures of April 2026, not those available at each date. And
 the backtests use all three months of every indicator
 (\code{months = 3}), so the errors below are those of a nowcast made once
-the quarter's indicators are complete. A later section looks at nowcasts
-made earlier.
+the quarter's indicators are complete. Two later sections look at nowcasts
+made earlier, and at nowcasts made from the figures known at the time.
 
 Figure \@ref(fig:backtest) shows the result for the four-indicator
 equation. The nowcast follows the collapse and rebound of 2020. In other
@@ -358,6 +379,33 @@ quarters. On these data they do no worse. Their RMSEs are lower with 2020
 included and about the same without it, and their intervals hold about as
 often. The simulations above show that this cannot be relied on.
 
+## In real time
+
+```{r realtime}
+rt <- read.csv("tables/real_time.csv")
+stopifnot(rt$scored == c("first", "revised"), rt$bridge < rt$mean / 2,
+          rt$bridge_ex2020[1] > rt$mean_ex2020[1], rt$bridge_ex2020[2] < rt$mean_ex2020[2])
+rt$scored <- c("First release", "Figures of April 2026")
+names(rt) <- c("Scored against", "Bridge", "Mean", "Bridge ex. 2020",
+               "Mean ex. 2020", "Inside")
+knitr::kable(rt,
+             caption = "Root-mean-squared errors of nowcasts made from the figures known on the day before the first release of GDP for each quarter, 2012 to 2025. The bridge equation is the four-indicator one, and the mean is that of GDP growth as published by then. The last column counts the quarters, out of 56, whose growth was inside the 95 per cent interval of the bridge equation.",
+             booktabs = TRUE, digits = 2, linesep = "")
+```
+
+\code{nc\_backtest()} takes one table of data, so it cannot use a different
+set of figures at each date. Table \@ref(tab:realtime) does so by calling
+\code{nc\_align()} and \code{nc\_bridge()} once for each quarter, with the
+figures that stood on the day before its first GDP release. They come from
+ALFRED, the archive of FRED. By that day each indicator had all three
+months. Consumer sentiment is not revised.
+
+Scored against the figures of April 2026, the errors are close to those of
+the backtest. Scored against the first release, the figure that a nowcast
+anticipates, the historical mean does slightly better than the bridge
+equation outside 2020, at 0.41 against 0.43. The small advantage in Table
+\@ref(tab:metrics) should therefore not be expected in practice.
+
 # Testing equal predictive accuracy
 
 \code{nc\_dm\_test()} takes two vectors of forecast errors for the same
@@ -422,10 +470,9 @@ their 95 per cent intervals, or 93 per cent.
 2. The missing months of an indicator are not forecast. The equation is
    fitted to the months that are known, so the rest of each past quarter
    goes unused. The alternative is to fill the gaps with a separate
-   model, as \CRANpkg{bridgr} does.
-3. Backtests use the data supplied. Unless the user supplies the figures
-   available at each date, for example from the ALFRED database, they
-   can overstate real-time accuracy.
+   model, which \CRANpkg{bridgr} can do.
+3. \code{nc\_backtest()} uses one table of data for every date. With revised
+   figures it can overstate real-time accuracy, as it does here.
 4. Standard errors and intervals assume independent errors of constant
    variance. A message says when a Breusch-Godfrey test finds errors that
    are correlated from one quarter to the next, and the
@@ -441,8 +488,9 @@ their 95 per cent intervals, or 93 per cent.
 series to a nowcast of the first unpublished quarter, a backtest, and a
 test between two specifications. The application to US GDP shows both
 sides of the method. A bridge equation with four indicators followed the
-collapse and rebound of 2020 far better than the historical mean, and in
-ordinary quarters it was barely better. It also shows that preparing the
+collapse and rebound of 2020 far better than the historical mean. In
+ordinary quarters it was barely better on revised data, and no better on the
+figures known at the time. It also shows that preparing the
 indicators deserves as much care as choosing them.
 
 # Appendix: definitions {-}
@@ -495,7 +543,7 @@ levels first, which changes every result that uses the indicators.
 
 Several statements were wrong. The paper said that retail sales and
 industrial production dominate the equation, when its own figure showed
-payrolls doing so. It put the shortfall in the second quarter of 2020
+payrolls doing so, though that rests on 2020. It put the shortfall in the second quarter of 2020
 down to services spending, when nearly half of it came from the order of
 averaging. It reported an RMSE 46 per cent below a benchmark without
 saying that this rested on 2020. It used the
@@ -504,6 +552,19 @@ described year-on-year transformations, a \code{nowcast\_dm} class, and
 a Mincer-Zarnowitz regression that the package does not have. Two
 references had DOIs for unrelated articles, and
 @clements2008macroeconomic was cited for a finding it does not make.
+
+The versions dated 26 to 28 December 2026 are replaced too. Their title said
+"real-time evaluation", which the package does not do, and they gave no
+real-time results. They said that payrolls lead without saying that this rests
+on 2020, and that \CRANpkg{bridgr} forecasts missing months without saying that
+it now has an alternative. The last two said how often intervals from whole
+quarters hold the outcome (about 50 to 90 per cent) without saying that the
+indicator explained 80 per cent of the variance, and the simulated level did not
+grow. The package itself
+treated a quarter of daily or weekly data as complete from the first day of its
+third month, and gave a wrong growth rate when a month was missing from the
+quarter before. Neither fault affects the results here, which use monthly
+data without gaps.
 
 # Acknowledgements {-}
 

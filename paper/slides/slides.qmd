@@ -1,9 +1,9 @@
 ---
 title: "nowcast"
-subtitle: "Bridge-equation nowcasting and real-time evaluation in R"
+subtitle: "Bridge-equation nowcasting and pseudo-real-time evaluation in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-28"
+date: "2026-12-29"
 date-format: "MMMM YYYY"
 format:
   beamer:
@@ -63,7 +63,7 @@ monthly and early. 45 seconds.
 
 ## What is already out there
 
-- **`bridgr`**: bridge and MIDAS-style equations; forecasts the missing months of an indicator
+- **`bridgr`**: bridge and MIDAS-style equations; forecasts missing months, or uses the latest complete block of data
 - **`midasr`**: mixed-data-sampling regressions, with recursive and rolling forecasts\footnote{\scriptsize Ghysels, Kvedaras \& Zemlys (2016), \textit{Mixed Frequency Data Sampling Regression Models: the R Package midasr}, Journal of Statistical Software 72(4).}
 - **`dfms`**: dynamic factor models, monthly and quarterly data together
 - **`forecast`**: a Diebold-Mariano test, which `nowcast` matches
@@ -73,8 +73,9 @@ monthly and early. 45 seconds.
 What `nowcast` adds: **a short path from raw series to an evaluated bridge equation, in one small package**.
 
 ::: notes
-Respect the existing packages. bridgr does more at the ragged edge, since it
-forecasts missing months. nowcast joins alignment, backtest, and test.
+Respect the existing packages. bridgr does more at the ragged edge: it can
+forecast missing months, or since version 1.0.0 line up the latest complete
+block at the same point in every quarter. nowcast joins alignment, backtest, and test.
 45 seconds.
 :::
 
@@ -126,14 +127,18 @@ In April 2026, retail sales had **two months** of the first quarter.
 
 \vspace{0.5em}
 
-In simulations with one month of data, 95 per cent intervals held the outcome:
+In simulations with one month of data, 95 per cent intervals held the outcome this often (per cent):
 
-- Equation fitted to whole quarters: **about 50 to 90 per cent** of the time
-- Same months in every quarter: **94 to 96 per cent**
+| Variance explained by the indicator | 80% | 50% | 20% |
+|:-----------------------------------------|----------:|----------:|----------:|
+| Equation fitted to whole quarters | 50 to 89 | 76 to 93 | 90 to 95 |
+| Same months in every quarter | 95 | 95 | 95 |
 
 ::: notes
-The CRAN release does the first. On US GDP the two do about as well, so this
-is protection, not a gain in accuracy. 60 seconds.
+The CRAN release does the first. The ranges cover rates and growing levels, and
+three degrees of persistence. Outside 2020 the US indicators explain about half
+of the variance of GDP growth, and there the two do about as well, so this is
+protection, not a gain in accuracy. 60 seconds.
 :::
 
 
@@ -336,11 +341,13 @@ much looser. 90 seconds.
 
 \vspace{0.5em}
 
-In ordinary quarters the bridge equation beats the historical mean by about 5 per cent.
+On these revised figures the bridge equation beats the mean by about 5 per cent in ordinary quarters. With the figures known at the time, scored against the first release, it **does not beat it at all**: 0.43 against 0.41.
 
 ::: notes
 Say this plainly. The indicators earn their keep in a crisis. Outside it,
-the historical mean is hard to beat. 60 seconds.
+the historical mean is hard to beat, and in real time it was not beaten. The
+real-time figures use the ALFRED vintage of the day before each first GDP
+release. 60 seconds.
 :::
 
 
@@ -349,17 +356,19 @@ the historical mean is hard to beat. 60 seconds.
 
 ```{=latex}
 \begin{center}
-\includegraphics[height=0.65\textheight,width=\textwidth,keepaspectratio]{figures/fig4_coefficients.pdf}
+\includegraphics[height=0.58\textheight,width=\textwidth,keepaspectratio]{figures/fig4_coefficients.pdf}
 \end{center}
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape Coefficients with 95 per cent confidence intervals, fitted to 95 quarters. Payrolls have the largest coefficient.}
+{\footnotesize\itshape Coefficients with 95 per cent confidence intervals, fitted to 95 quarters. Payrolls lead because of 2020: without it, one standard deviation of retail sales is worth 0.22 points, of industrial production 0.14, of payrolls 0.12.}
 ```
 
 ::: notes
-Payrolls lead, at 0.35. Industrial production and retail sales follow at
-0.18 and 0.16. Sentiment is not distinguishable from zero. 45 seconds.
+Payrolls have the largest coefficient, at 0.35. Industrial production and
+retail sales follow at 0.18 and 0.16. Sentiment is not distinguishable from
+zero. In standard deviations payrolls also lead over all quarters, at 0.52, but
+without the four quarters of 2020 they come third. 45 seconds.
 :::
 
 
@@ -368,12 +377,13 @@ Payrolls lead, at 0.35. Industrial production and retail sales follow at
 
 - **Bridge equations only**: no MIDAS regressions or dynamic factor models
 - **No forecasts of missing months**: the equation is fitted to the months that are known
-- **Revised data**: real-time evaluation needs the figures as they stood at each date, supplied by the user
+- **Backtests on one table of data**: real-time evaluation takes one call of `nc_align()` and `nc_bridge()` for each date
 - **No data downloads**: use `fredr`, `readecb`, or `ons`
 - **Classical standard errors**: intervals assume independent errors of constant variance
 
 ::: notes
-Name each limit. For missing months, bridgr has a method. 45 seconds.
+Name each limit. bridgr can forecast missing months. The script
+paper/real_time.R does the real-time evaluation. 45 seconds.
 :::
 
 
