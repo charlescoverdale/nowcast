@@ -168,3 +168,16 @@ test_that("nc_align warns when sum aggregation used with partial quarters", {
     "sum"
   )
 })
+
+test_that("two rows for one date stop", {
+  target <- data.frame(date = seq(as.Date("2020-01-01"), by = "quarter", length.out = 2),
+                       value = 1:2)
+  x <- data.frame(date = seq(as.Date("2020-01-01"), by = "month", length.out = 8),
+                  value = 1:8)
+  twice <- rbind(x, data.frame(date = as.Date("2020-02-01"), value = 100))
+  expect_error(nc_align(target, x = twice), "x.*more than one row.*2020-02-01")
+  # The same value twice still counts double in the average
+  expect_error(nc_align(target, x = rbind(x, x[2, ])), "more than one row")
+  expect_error(nc_align(rbind(target, target[1, ]), x = x), "target.*more than one row")
+  expect_error(nc_aggregate(twice), "more than one row.*2020-02-01")
+})

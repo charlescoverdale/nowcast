@@ -17,7 +17,8 @@
 #' whatever the function. For monthly or quarterly data, a message (a warning
 #' with `fun = sum`) names the periods with only part of their observations.
 #'
-#' @param data A data frame with columns `date` (Date) and `value` (numeric).
+#' @param data A data frame with columns `date` (Date) and `value` (numeric), and
+#'   one row for each date.
 #' @param to Character. Target frequency: `"quarterly"` or `"annual"`.
 #' @param fun Function that turns the observations of a period into one number
 #'   (default [mean]).
@@ -42,6 +43,7 @@ nc_aggregate <- function(data, to = c("quarterly", "annual"),
   validate_has_rows(data, "data")
   validate_date(data$date, "data$date")
   validate_numeric(data$value, "data$value")
+  validate_one_row_per_date(data$date, "data")
 
   period <- if (to == "quarterly") to_quarter_date(data$date) else to_year_date(data$date)
 

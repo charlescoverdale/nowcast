@@ -20,11 +20,21 @@
 #' made at that point in the quarter. Each indicator has its own cut-off, and a
 #' message gives it.
 #'
+#' Daily data are cut at the same day of every quarter, and weekly data after the
+#' same number of weeks, until no more values are due in the quarter. On 1 March
+#' that is the first 60 days of each quarter, or 61 in a leap year. If a public
+#' holiday falls on the last working day, the quarter still counts as unfinished,
+#' which costs a few days of data. In the first days of a quarter, those that
+#' began with a weekend or a holiday may have no value yet, and are left out of
+#' the fit.
+#'
 #' Fitting to complete quarters instead, and feeding in the one month, gives
-#' intervals that can be too narrow. In simulations with one month of data, 95
-#' percent intervals made that way held the true value between about 50 and 90
-#' percent of the time (`paper/coverage.R` in the GitHub repository). On US GDP
-#' from 2012 to 2025 the two do about equally well.
+#' intervals that can be too narrow, the more so the closer the indicator follows
+#' the target. In simulations with one month of data, 95 percent intervals made
+#' that way held the true value 50 to 89 percent of the time for an indicator
+#' that explains 80 percent of the variance of the target, and 90 to 95 percent
+#' for one that explains 20 percent (`paper/coverage.R` in the GitHub
+#' repository). On US GDP from 2012 to 2025 the two ways do about equally well.
 #'
 #' Use `months` to set the cut-off yourself, for example to see how accuracy
 #' improves as each month arrives.
@@ -38,6 +48,12 @@
 #' the quarter, or for its first months, with the average of the whole quarter
 #' before.
 #'
+#' If either quarter lacks a month, the change is `NA` and a message says so: with
+#' a level that grows, the average of the other months is not the average of the
+#' quarter. There is no US consumer price index for October 2025, for example, so
+#' the fourth quarter of 2025 and the first of 2026 have no growth rate until you
+#' fill in that month.
+#'
 #' @section Other ways to combine observations:
 #' `agg_fun = mean` suits rates, indices and growth. For the last value of a
 #' quarter use `agg_fun = function(x) tail(x, 1)`, and for a total,
@@ -47,22 +63,24 @@
 #'
 #' @param target A data frame with columns `date` (Date) and `value` (numeric)
 #'   containing the quarterly or annual target variable (e.g. GDP growth).
-#' @param ... One or more data frames, each with columns `date` and `value`.
-#'   Names are used as column names in the output; if unnamed, generic names
-#'   are assigned.
+#' @param ... One or more data frames, each with columns `date` and `value` and
+#'   one row for each date. Names are used as column names in the output; if
+#'   unnamed, generic names are assigned.
 #' @param transform Optional. Turns indicators given as levels into changes on
 #'   the previous period: `"log_diff"` for growth in per cent (100 times the
 #'   change in logs) or `"diff"` for a difference. One value for every
 #'   indicator, or a named vector such as
 #'   `c(retail = "log_diff", rate = "diff")`. Default: use the values as given.
 #' @param months Optional whole number. Use only the first `months` months of
-#'   every period, for every indicator. The default sets it for each indicator,
-#'   from the months it has in the first period after the last published
-#'   target.
+#'   every period, for every indicator. The default sets the cut-off for each
+#'   indicator, from the months or days it has in the first period after the last
+#'   published target.
 #' @param freq_ratio Integer. The number of high-frequency observations in a
 #'   complete low-frequency period, used to say when a period has gaps. The
 #'   default (`NULL`) follows the frequency of each indicator: for monthly data,
-#'   3 with a quarterly target and 12 with an annual one.
+#'   3 with a quarterly target and 12 with an annual one. Set it to 2 for a survey
+#'   that runs in two months of each quarter. Daily and weekly data have gaps when
+#'   a month has no value.
 #' @param agg_fun Function that turns the observations of a period into one
 #'   number (default [mean]).
 #'
@@ -78,7 +96,7 @@
 #'   \item{availability}{A data frame summarising data availability per
 #'     series, from the series as supplied. See [nc_ragged_edge()].}
 #'   \item{months_used}{For each indicator, how many months of each period are
-#'     used.}
+#'     used. For daily and weekly data the last of them may be used in part.}
 #' }
 #'
 #' @export
@@ -149,17 +167,18 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
     validate_has_rows(ind, nm)
     validate_date(ind$date, paste0(nm, "$date"))
     validate_numeric(ind$value, paste0(nm, "$value"))
+    validate_one_row_per_date(ind$date, nm)
   }
 
-  # Detect frequencies
+  # Detect frequencies. Rows without a value say nothing about how often an
+  # indicator is published.
   target_freq <- detect_frequency(target$date)
-  ind_freqs <- vapply(indicators, function(ind) detect_frequency(ind$date),
-                      character(1))
+  ind_freqs <- vapply(indicators, function(ind) {
+    detect_frequency(ind$date[!is.na(ind$value)])
+  }, character(1))
 
   # Work at the target's own frequency
-  if (anyDuplicated(target$date[!is.na(target$date)])) {
-    cli_abort("{.arg target} has more than one row for the same date.")
-  }
+  validate_one_row_per_date(target$date, "target")
   if (!target_freq %in% c("quarterly", "annual", "unknown")) {
     cli_abort(c(
       "{.arg target} must be quarterly or annual, but its dates look {target_freq}.",
@@ -206,52 +225,89 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
   merged <- data.frame(date = sort(c(target_period, later)))
   merged$target <- target$value[match(merged$date, target_period)]
 
-  # Aggregate each indicator to the target frequency, over the months of each
-  # period that it has in the period to be nowcast
+  # Aggregate each indicator to the target frequency, over the part of each
+  # period that it covers in the period to be nowcast
   last <- max(c(as.Date(-Inf), target_period[!is.na(target$value)]))
   gaps <- logical(length(indicators))
   months_used <- stats::setNames(rep(months_per_period, length(indicators)), ind_names)
   cut_short <- character(0)
+  no_change <- character(0)
   for (i in seq_along(indicators)) {
     nm <- ind_names[i]
     ind <- indicators[[i]]
-    value <- ind$value
-    elapsed <- if (is.null(months) && ind_freqs[i] == "daily") {
-      as.numeric(ind$date - ind$period) + 1
-    } else {
-      month_number(ind$date) - month_number(ind$period) + 1L
-    }
-    ahead <- ind$period[!is.na(value) & ind$period > last]
+    has_value <- !is.na(ind$value)
+    month <- month_number(ind$date) - month_number(ind$period) + 1L
+    by_day <- is_more_than_monthly(ind$date[has_value])
+    # A quarterly series dated January or March covers three months
+    covers <- c(quarterly = 3L, `semi-annual` = 6L, annual = 12L)[ind_freqs[i]]
+    if (is.na(covers)) covers <- 1L
+    covered_by <- function(m) min(months_per_period, covers * ceiling(m / covers))
+    # Months of each period that lie wholly inside the cut-off
+    whole_months <- months_per_period
+    inside <- rep(TRUE, nrow(ind))
+    ahead <- ind$period[has_value & ind$period > last]
     if (!is.null(months)) {
-      cutoff <- months
-      months_used[i] <- months
+      inside <- month <= months
+      months_used[i] <- whole_months <- months
     } else if (length(ahead) > 0) {
-      now <- !is.na(value) & ind$period == min(ahead)
-      cutoff <- max(elapsed[now])
-      # A quarterly series dated January or March covers three months
-      covers <- c(quarterly = 3L, `semi-annual` = 6L, annual = 12L)[ind_freqs[i]]
-      if (is.na(covers)) covers <- 1L
-      reached <- max(month_number(ind$date[now])) - month_number(min(ahead)) + 1L
-      months_used[i] <- min(months_per_period, covers * ceiling(reached / covers))
-      if (months_used[i] == months_per_period) {
-        cutoff <- Inf
-      } else {
+      now <- max(ind$date[has_value & ind$period == min(ahead)])
+      reached <- month_number(now) - month_number(min(ahead)) + 1L
+      months_used[i] <- covered_by(reached)
+      if (by_day) {
+        # The last month may have only some of its days, so the period is whole
+        # when no more values are due in it, and is cut at a day until then
+        if (reached < months_per_period || !month_is_over(now, ind$date[has_value])) {
+          cutoff <- day_cutoff(as.numeric(now - min(ahead)) + 1, ind$date[has_value])
+          inside <- as.numeric(ind$date - ind$period) + 1 <= cutoff
+          whole_months <- reached - 1L
+          cut_short[nm] <- paste0(nm, " (first ", cutoff, " days)")
+        }
+      } else if (months_used[i] < months_per_period) {
+        inside <- month <= reached
         cut_short[nm] <- paste0(
           nm, " (", months_used[i], " of ", months_per_period, ")"
         )
       }
-    } else {
-      cutoff <- Inf
     }
 
-    value[elapsed > cutoff] <- NA
+    value <- ind$value
+    value[!inside] <- NA
     used <- aggregate_periods(ind$date, value, ind$period, agg_fun)
+
+    # Periods with fewer months than the cut-off. Counting months and not values
+    # works for daily and weekly data too.
+    needed <- min(full_period[i], months_per_period)
+    counted <- has_value & inside & month <= whole_months
+    found <- months_with_data(ind$date, ind$period, counted)[format(used$date)]
+    expected <- if (by_day) whole_months else needed * months_used[i] / months_per_period
+    fewer <- !is.na(used$value) & found < expected
+
     if (!is.na(transform[i])) {
       whole <- aggregate_periods(ind$date, ind$value, ind$period, agg_fun)
-      before <- whole$value[match(month_number(used$date) - months_per_period,
-                                  month_number(whole$date))]
+      in_whole <- months_with_data(ind$date, ind$period, has_value)
+      at <- match(month_number(used$date) - months_per_period,
+                  month_number(whole$date))
+      before <- whole$value[at]
+      # With a level that grows, an average that leaves out a month is not the
+      # average of the period, so a change to or from it is wrong. Months still to
+      # come in the latest period are not missing.
+      so_far <- max(0L, month[counted & ind$period == max(ind$period[has_value])])
+      ended <- used$date < max(ind$period[has_value])
+      hole <- found < ifelse(
+        ended, expected, min(expected, needed * covered_by(so_far) / months_per_period)
+      )
+      lost <- !is.na(used$value) & !is.na(before) &
+        (hole | in_whole[format(whole$date[at])] < needed)
+      before[lost] <- NA
+      if (any(lost)) {
+        no_change[nm] <- paste0(
+          nm, " (", cli::ansi_collapse(format(used$date[lost]), trunc = 5), ")"
+        )
+      }
       used$value <- change_from(used$value, before, transform[i], nm)
+      fewer <- fewer & !lost
     }
+    gaps[i] <- any(fewer)
     names(used) <- c("date", nm)
     merged <- merge(merged, used, by = "date", all.x = TRUE)
 
@@ -260,16 +316,20 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
     )
     names(obs_count) <- c("date", paste0(nm, "_n_months"))
     merged <- merge(merged, obs_count, by = "date", all.x = TRUE)
-
-    expected <- full_period[i] * months_used[i] / months_per_period
-    gaps[i] <- ind_freqs[i] != "daily" &&
-      any(obs_count[[2]] < expected & obs_count[[2]] > 0)
   }
 
   if (length(cut_short) > 0) {
     cli_inform(c(
       "i" = "Months of data in the {period_name} to be nowcast: {cut_short}.",
-      "i" = "Every {period_name} uses the same months, so the interval allows for this."
+      "i" = if (!any(gaps)) {
+        "Every {period_name} is cut at the same point, so the interval allows for this."
+      }
+    ))
+  }
+  if (length(no_change) > 0) {
+    cli_inform(c(
+      "!" = "No change for {no_change}: that {period_name} or the one before lacks a month.",
+      "i" = "The result there is NA. Add the missing month to the series to get a figure."
     ))
   }
   if (any(gaps)) {

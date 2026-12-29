@@ -147,3 +147,229 @@ test_that("intervals hold the true value as often as they say, early in the quar
   # Fitted to complete quarters, as in 0.1.1
   expect_lt(suppressMessages(held(months = 3)), 0.75)
 })
+
+# --- Data that come more than once a month ---
+
+dated <- function(date, value = sin(as.numeric(date))) data.frame(date = date, value = value)
+day_of_quarter <- function(date) {
+  first <- as.Date(cut(date, "quarter"))
+  as.numeric(date - first) + 1
+}
+# GDP to the end of 2015, so that the first quarter of 2016 is nowcast
+gdp_to_2015 <- quarters_from(1:24, "2010-01-01")
+
+test_that("daily data are cut at the same day until the last day of the quarter", {
+  days <- dated(seq(as.Date("2010-01-01"), as.Date("2016-03-31"), by = "day"))
+  day <- day_of_quarter(days$date)
+  # One day into the second and third months, and one day before the end
+  for (end in c("2016-01-01", "2016-02-01", "2016-02-29", "2016-03-01", "2016-03-30")) {
+    n <- day_of_quarter(as.Date(end))
+    expect_message(
+      a <- nc_align(gdp_to_2015, x = days[days$date <= as.Date(end), ]),
+      paste0("x \\(first ", n, " days\\)")
+    )
+    expect_equal(a$data$x_n_months, rep(n, 25))
+    expect_equal(a$data$x, as.vector(tapply(
+      days$value[day <= n], format(as.Date(cut(days$date[day <= n], "quarter"))), mean
+    )))
+  }
+  expect_equal(a$months_used, c(x = 3))
+  # The quarter is over, so whole quarters are used and there is nothing to say
+  expect_no_message(a <- nc_align(gdp_to_2015, x = days))
+  expect_equal(range(a$data$x_n_months), c(90, 92))
+})
+
+test_that("weekly data use the same number of weeks of every quarter", {
+  weeks <- dated(seq(as.Date("2010-01-06"), as.Date("2016-03-30"), by = "week"))
+  ends <- weeks$date[weeks$date >= as.Date("2016-01-01")]
+  for (k in seq_along(ends)[-length(ends)]) {
+    a <- suppressMessages(nc_align(gdp_to_2015, x = weeks[weeks$date <= ends[k], ]))
+    expect_equal(a$data$x_n_months, rep(k, 25))
+  }
+  # The next value is due in April
+  expect_no_message(a <- nc_align(gdp_to_2015, x = weeks))
+  expect_equal(range(a$data$x_n_months), c(12, 14))
+
+  # Fortnightly data too: they come more than once a month
+  a <- suppressMessages(nc_align(
+    gdp_to_2015, x = dated(seq(as.Date("2010-01-06"), as.Date("2016-03-02"), by = "14 days"))
+  ))
+  expect_equal(a$data$x_n_months, rep(4, 25))
+})
+
+test_that("a quarter of working days is over when only a weekend is left", {
+  days <- seq(as.Date("2010-01-01"), as.Date("2019-03-29"), by = "day")
+  days <- dated(days[!format(days, "%u") %in% c("6", "7")])
+  gdp <- quarters_from(1:36, "2010-01-01")
+  # 29 March 2019 is a Friday
+  expect_no_message(a <- nc_align(gdp, x = days))
+  expect_gt(max(a$data$x_n_months), 60)
+  # The day before, one value is still to come
+  expect_message(a <- nc_align(gdp, x = days[days$date < as.Date("2019-03-29"), ]),
+                 "first 87 days")
+  # A holiday on the last working day costs a day or two and no more
+  easter <- days[days$date <= as.Date("2018-03-29"), ]
+  expect_message(a <- nc_align(gdp[1:32, ], x = easter), "first 88 days")
+  expect_gt(min(a$data$x_n_months), 59)
+})
+
+test_that("nothing from later in a quarter is used for the earlier ones", {
+  for (step in c("day", "week")) {
+    x <- dated(seq(as.Date("2010-01-01"), as.Date("2016-03-04"), by = step))
+    # Whole weeks of weekly data end on the 70th day
+    late <- day_of_quarter(x$date) > if (step == "day") 64 else 70
+    changed <- transform(x, value = ifelse(late, 1000, value))
+    expect_gt(sum(late), 50)
+    expect_equal(suppressMessages(nc_align(gdp_to_2015, x = x))$data,
+                 suppressMessages(nc_align(gdp_to_2015, x = changed))$data)
+  }
+})
+
+test_that("monthly data on a daily calendar are still monthly", {
+  m <- months_from(sin(1:75), "2010-01-01")
+  padded <- merge(dated(seq(as.Date("2010-01-01"), as.Date("2016-03-31"), by = "day"))["date"],
+                  m, all.x = TRUE)
+  expect_equal(nc_align(gdp_to_2015, x = padded)$data, nc_align(gdp_to_2015, x = m)$data)
+  # 1 May is the 31st day of its quarter and 1 February the 32nd
+  gdp <- quarters_from(1:25, "2010-01-01")
+  may <- months_from(sin(1:77), "2010-01-01")
+  padded <- merge(dated(seq(as.Date("2010-01-01"), as.Date("2016-05-20"), by = "day"))["date"],
+                  may, all.x = TRUE)
+  expect_equal(suppressMessages(nc_align(gdp, x = padded))$data,
+               suppressMessages(nc_align(gdp, x = may))$data)
+})
+
+test_that("a short first quarter of days is not taken for missing data", {
+  set.seed(1)
+  days <- dated(seq(as.Date("2010-01-01"), as.Date("2015-03-31"), by = "day"))
+  days$value <- rnorm(nrow(days))
+  a <- nc_align(quarters_from(rnorm(20), "2010-01-01"), x = days)
+  expect_equal(a$data$x_n_months[21], 90)
+  said <- capture_messages(nc_bridge(target ~ x, a))
+  expect_false(any(grepl("fewer observations", said)))
+  # Whole quarters by hand, with one day of March: that is missing data
+  a <- nc_align(quarters_from(rnorm(20), "2010-01-01"), months = 3,
+                x = days[days$date <= as.Date("2015-03-01"), ])
+  expect_message(nc_bridge(target ~ x, a), "too narrow")
+})
+
+test_that("intervals hold the true value one day into the last month", {
+  skip_on_cran()
+  set.seed(42)
+  dates <- seq(as.Date("2010-01-01"), as.Date("2015-03-31"), by = "day")
+  quarter <- format(as.Date(cut(dates, "quarter")))
+  now <- dates <= as.Date("2015-03-01")
+  held <- function(months = NULL) {
+    mean(replicate(150, {
+      g <- as.numeric(stats::filter(rnorm(length(dates)), 0.3, "recursive"))
+      x <- as.vector(tapply(g, quarter, mean))
+      y <- x + rnorm(21, sd = 0.5 * sd(x))
+      a <- nc_align(quarters_from(y[1:20], "2010-01-01"), x = dated(dates, g)[now, ],
+                    months = months)
+      r <- nc_bridge(target ~ x, a, ar_order = 0)
+      y[21] >= r$ci_lower && y[21] <= r$ci_upper
+    }))
+  }
+  expect_gt(suppressMessages(held()), 0.9)
+  # Fitted to whole quarters, as before
+  expect_lt(suppressMessages(held(months = 3)), 0.85)
+})
+
+# --- Months missing from the quarter or the one before ---
+
+test_that("a change needs every month of both quarters", {
+  # Growth of 1 per cent a month, so 2.5 for two months against a whole quarter
+  level <- months_from(100 * exp(0.01 * 0:16), "2019-01-01")
+  gdp <- quarters_from(1:5, "2019-01-01")
+  growth <- function(drop, months = NULL) {
+    x <- level[!level$date %in% as.Date(drop), ]
+    suppressMessages(nc_align(gdp, x = x, transform = "log_diff", months = months))$data$x
+  }
+  expect_equal(growth(character())[6], 2.5, tolerance = 0.01)
+  # First, middle or last month of the quarter before
+  for (drop in c("2020-01-01", "2020-02-01", "2020-03-01")) {
+    expect_true(is.na(growth(drop)[6]))
+    expect_equal(growth(drop)[2:4], growth(character())[2:4])
+  }
+  expect_true(is.na(growth("2020-03-01", months = 1)[6]))
+  # A month missing from the quarter itself, inside the cut-off
+  expect_true(is.na(growth("2020-04-01")[6]))
+  expect_true(is.na(growth("2019-05-01")[2]))
+  # A month after the cut-off does not matter to its own quarter, but does to the next
+  expect_equal(growth("2019-06-01")[2], growth(character())[2])
+  expect_true(is.na(growth("2019-06-01")[3]))
+
+  gap <- level[level$date != as.Date("2020-03-01"), ]
+  expect_message(nc_align(gdp, x = gap, transform = "log_diff"),
+                 "x \\(2020-04-01\\).*lacks a month")
+  expect_message(nc_align(gdp, x = gap, transform = "diff"), "x \\(2020-04-01\\)")
+  # A name is not run as code
+  expect_message(nc_align(gdp, `{stop()}` = gap, transform = "diff"), "\\{stop\\(\\)\\}")
+  # A blank is the same as a missing row
+  blank <- transform(level, value = ifelse(date == as.Date("2020-03-01"), NA, value))
+  expect_equal(suppressMessages(nc_align(gdp, x = blank, transform = "log_diff"))$data,
+               suppressMessages(nc_align(gdp, x = gap, transform = "log_diff"))$data)
+})
+
+test_that("a series that begins or stops inside a quarter has no change from it", {
+  gdp <- quarters_from(1:4)
+  a <- suppressMessages(nc_align(gdp, x = months_from(101:111, "2020-02-01"),
+                                 transform = "diff"))
+  expect_equal(a$data$x, c(NA, NA, 3, 3))
+  # Months still to come are not missing: the quarter after the one to be nowcast
+  # has one so far, and so does the current one when whole quarters are asked for
+  x <- months_from(101:113)
+  expect_message(a <- nc_align(gdp[1:3, ], x = x, transform = "diff"), "fewer observations")
+  expect_equal(a$data$x, c(NA, 3, 3, 3, 2))
+  expect_message(a <- nc_align(gdp, x = x, transform = "diff", months = 3), "fewer observations")
+  expect_equal(a$data$x, c(NA, 3, 3, 3, 2))
+  # A hole before the last month is
+  x <- months_from(101:114)[-13, ]
+  a <- suppressMessages(nc_align(gdp, x = x, transform = "diff", months = 3))
+  expect_equal(a$data$x, c(NA, 3, 3, 3, NA))
+})
+
+test_that("years, quarterly series and daily series need all their months too", {
+  years <- data.frame(date = as.Date(c("2020-01-01", "2021-01-01")), value = 1:2)
+  x <- months_from(1:30)
+  a <- suppressMessages(nc_align(years, x = x, transform = "diff"))
+  # Half of each year against the whole of the one before
+  expect_equal(a$data$x, c(NA, 15.5 - 6.5, 27.5 - 18.5))
+  a <- suppressMessages(nc_align(years, x = x[x$date != as.Date("2021-11-01"), ],
+                                 transform = "diff"))
+  expect_equal(is.na(a$data$x), c(TRUE, FALSE, TRUE))
+  q <- quarters_from(1:9)
+  a <- suppressMessages(nc_align(years, x = q[-7, ], transform = "diff"))
+  expect_equal(is.na(a$data$x), c(TRUE, FALSE, TRUE))
+
+  days <- dated(seq(as.Date("2020-01-01"), as.Date("2021-02-10"), by = "day"), 1:407)
+  a <- suppressMessages(nc_align(quarters_from(1:4), x = days, transform = "diff"))
+  expect_false(anyNA(a$data$x[-1]))
+  no_november <- days[format(days$date, "%Y-%m") != "2020-11", ]
+  a <- suppressMessages(nc_align(quarters_from(1:4), x = no_november, transform = "diff"))
+  expect_equal(is.na(a$data$x), c(TRUE, FALSE, FALSE, FALSE, TRUE))
+})
+
+test_that("a survey that skips a month every quarter can say so", {
+  x <- months_from(1:14)
+  x <- x[!format(x$date, "%m") %in% c("03", "06", "09", "12"), ]
+  a <- suppressMessages(nc_align(quarters_from(1:4), x = x, transform = "diff"))
+  expect_true(all(is.na(a$data$x)))
+  a <- suppressMessages(nc_align(quarters_from(1:4), x = x, transform = "diff",
+                                 freq_ratio = 2))
+  expect_equal(a$data$x, c(NA, 3, 3, 3, 3))
+})
+
+test_that("the message does not vouch for the interval when there are gaps", {
+  gdp <- quarters_from(1:4)
+  x <- months_from(1:14)
+  expect_message(nc_align(gdp, x = x), "the interval allows for this")
+  said <- capture_messages(nc_align(gdp, x = x[-5, ]))
+  expect_match(said, "x \\(2 of 3\\)", all = FALSE)
+  expect_match(said, "fewer observations", all = FALSE)
+  expect_no_match(said, "allows for this")
+  # Daily data without a month say so too
+  days <- dated(seq(as.Date("2020-01-01"), as.Date("2021-03-01"), by = "day"))
+  expect_message(nc_align(gdp, x = days[format(days$date, "%Y-%m") != "2020-07", ]),
+                 "fewer observations")
+})

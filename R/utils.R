@@ -24,6 +24,18 @@ validate_has_rows <- function(x, arg = "data") {
   }
 }
 
+# Two values for one date are more likely a pasting error than data
+validate_one_row_per_date <- function(dates, arg) {
+  dates <- dates[!is.na(dates)]
+  repeated <- unique(dates[duplicated(dates)])
+  if (length(repeated) > 0) {
+    cli_abort(c(
+      "{.arg {arg}} has more than one row for the same date.",
+      "x" = "Repeated: {format(repeated)}."
+    ))
+  }
+}
+
 validate_alpha <- function(alpha) {
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) ||
       alpha <= 0 || alpha >= 1) {
@@ -53,6 +65,38 @@ detect_frequency <- function(dates) {
 obs_per_period <- function(freq, months) {
   every <- switch(freq, quarterly = 3L, `semi-annual` = 6L, annual = 12L, 1L)
   max(1L, months %/% every)
+}
+
+# Whether a series usually has more than one value a month: daily, weekly or
+# fortnightly data. Months are never less than 28 days apart.
+is_more_than_monthly <- function(dates) {
+  length(dates) > 1 && usual_step(sort(dates)) < 28
+}
+
+# Whether a daily or weekly series has no more values due in the month of `last`:
+# none of the days left falls on a weekday that the series has values for. A
+# holiday at the end of the month counts as a value still due, which costs a few
+# days of data and nothing else.
+month_is_over <- function(last, dates) {
+  end <- seq(as.Date(format(last, "%Y-%m-01")), by = "month", length.out = 2)[2] - 1
+  left <- last + seq_len(as.numeric(end - last))
+  !any(format(left, "%u") %in% format(dates, "%u"))
+}
+
+# Days of each period to use, given the day of the last value in the current one.
+# For daily data it is that day. Any 7k days in a row hold exactly k weekly values,
+# so a weekly series is cut at a whole number of weeks. Cut at the day itself, some
+# periods would have a week less than the current one, and in the first week most
+# would have nothing.
+day_cutoff <- function(day, dates) {
+  step <- usual_step(sort(dates))
+  if (step %% 7 == 0) step * ceiling(day / step) else day
+}
+
+# For each period, the number of its months in which a series has a value
+months_with_data <- function(dates, period, has_value) {
+  tapply(ifelse(has_value, month_number(dates), NA), format(period),
+         function(m) length(unique(m[!is.na(m)])))
 }
 
 month_number <- function(dates) {

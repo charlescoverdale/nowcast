@@ -7,7 +7,8 @@
 nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 }
 \arguments{
-\item{data}{A data frame with columns \code{date} (Date) and \code{value} (numeric).}
+\item{data}{A data frame with columns \code{date} (Date) and \code{value} (numeric), and
+one row for each date.}
 
 \item{to}{Character. Target frequency: \code{"quarterly"} or \code{"annual"}.}
 

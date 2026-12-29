@@ -17,9 +17,9 @@ nc_align(
 \item{target}{A data frame with columns \code{date} (Date) and \code{value} (numeric)
 containing the quarterly or annual target variable (e.g. GDP growth).}
 
-\item{...}{One or more data frames, each with columns \code{date} and \code{value}.
-Names are used as column names in the output; if unnamed, generic names
-are assigned.}
+\item{...}{One or more data frames, each with columns \code{date} and \code{value} and
+one row for each date. Names are used as column names in the output; if
+unnamed, generic names are assigned.}
 
 \item{transform}{Optional. Turns indicators given as levels into changes on
 the previous period: \code{"log_diff"} for growth in per cent (100 times the
@@ -28,14 +28,16 @@ indicator, or a named vector such as
 \code{c(retail = "log_diff", rate = "diff")}. Default: use the values as given.}
 
 \item{months}{Optional whole number. Use only the first \code{months} months of
-every period, for every indicator. The default sets it for each indicator,
-from the months it has in the first period after the last published
-target.}
+every period, for every indicator. The default sets the cut-off for each
+indicator, from the months or days it has in the first period after the last
+published target.}
 
 \item{freq_ratio}{Integer. The number of high-frequency observations in a
 complete low-frequency period, used to say when a period has gaps. The
 default (\code{NULL}) follows the frequency of each indicator: for monthly data,
-3 with a quarterly target and 12 with an annual one.}
+3 with a quarterly target and 12 with an annual one. Set it to 2 for a survey
+that runs in two months of each quarter. Daily and weekly data have gaps when
+a month has no value.}
 
 \item{agg_fun}{Function that turns the observations of a period into one
 number (default \link{mean}).}
@@ -53,7 +55,7 @@ a column ending in \verb{_n_months} counts the observations used.}
 \item{availability}{A data frame summarising data availability per
 series, from the series as supplied. See \code{\link[=nc_ragged_edge]{nc_ragged_edge()}}.}
 \item{months_used}{For each indicator, how many months of each period are
-used.}
+used. For daily and weekly data the last of them may be used in part.}
 }
 }
 \description{
@@ -79,11 +81,21 @@ for the missing months, and \code{\link[=nc_backtest]{nc_backtest()}} measures t
 made at that point in the quarter. Each indicator has its own cut-off, and a
 message gives it.
 
+Daily data are cut at the same day of every quarter, and weekly data after the
+same number of weeks, until no more values are due in the quarter. On 1 March
+that is the first 60 days of each quarter, or 61 in a leap year. If a public
+holiday falls on the last working day, the quarter still counts as unfinished,
+which costs a few days of data. In the first days of a quarter, those that
+began with a weekend or a holiday may have no value yet, and are left out of
+the fit.
+
 Fitting to complete quarters instead, and feeding in the one month, gives
-intervals that can be too narrow. In simulations with one month of data, 95
-percent intervals made that way held the true value between about 50 and 90
-percent of the time (\code{paper/coverage.R} in the GitHub repository). On US GDP
-from 2012 to 2025 the two do about equally well.
+intervals that can be too narrow, the more so the closer the indicator follows
+the target. In simulations with one month of data, 95 percent intervals made
+that way held the true value 50 to 89 percent of the time for an indicator
+that explains 80 percent of the variance of the target, and 90 to 95 percent
+for one that explains 20 percent (\code{paper/coverage.R} in the GitHub
+repository). On US GDP from 2012 to 2025 the two ways do about equally well.
 
 Use \code{months} to set the cut-off yourself, for example to see how accuracy
 improves as each month arrives.
@@ -98,6 +110,12 @@ in sign when a series falls and recovers within a quarter. So give monthly
 \emph{levels} and ask for the change with \code{transform}. It compares the average for
 the quarter, or for its first months, with the average of the whole quarter
 before.
+
+If either quarter lacks a month, the change is \code{NA} and a message says so: with
+a level that grows, the average of the other months is not the average of the
+quarter. There is no US consumer price index for October 2025, for example, so
+the fourth quarter of 2025 and the first of 2026 have no growth rate until you
+fill in that month.
 }
 
 \section{Other ways to combine observations}{
