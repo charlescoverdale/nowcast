@@ -1,4 +1,4 @@
-# nowcast: Economic Nowcasting with Bridge Equations and Real-Time Evaluation
+# nowcast: Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation
 
 Provides bridge equations with optional autoregressive terms for
 nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP)

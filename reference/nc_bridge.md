@@ -18,8 +18,13 @@ nc_bridge(formula, data, newdata = NULL, ar_order = 1L, alpha = 0.05)
 - formula:
 
   A formula with the target variable on the left-hand side and indicator
-  variables on the right (e.g. `target ~ ind1 + ind2`). The left-hand
-  side is the name of a column: transform the target beforehand.
+  variables on the right (e.g. `target ~ ind1 + ind2`), or `target ~ .`
+  for every indicator in `data`. The left-hand side is the name of a
+  column: transform the target beforehand. To use an indicator with a
+  lag, add it to `data` as a column of its own: `lag(ind1)` in a formula
+  is the same as `ind1`, because R's
+  [`lag()`](https://rdrr.io/r/stats/lag.html) shifts time series objects
+  only.
 
 - data:
 

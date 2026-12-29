@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Economic Nowcasting with Bridge Equations and Real-Time Evaluation • nowcast</title>
+<title>Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation • nowcast</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Economic Nowcasting with Bridge Equations and Real-Time Evaluation">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation">
 <meta name="description" content="Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Handles the ragged edge, where some indicators reach a month further than others, by fitting the equation to the months of each quarter that are known when the nowcast is made. Includes pseudo-real-time evaluation with expanding or rolling windows, and the Diebold-Mariano test for comparing forecast accuracy following Harvey, Leybourne, and Newbold (1997) &lt;doi:10.1016/S0169-2070(96)00719-4&gt;. No API calls; designed to work with data from any source.">
 <meta property="og:description" content="Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Handles the ragged edge, where some indicators reach a month further than others, by fitting the equation to the months of each quarter that are known when the nowcast is made. Includes pseudo-real-time evaluation with expanding or rolling windows, and the Diebold-Mariano test for comparing forecast accuracy following Harvey, Leybourne, and Newbold (1997) &lt;doi:10.1016/S0169-2070(96)00719-4&gt;. No API calls; designed to work with data from any source.">
 </head>
@@ -86,7 +86,7 @@
 <tr>
 <td>When the quarter is not over</td>
 <td>Uses the same months of every quarter</td>
-<td>Forecasts the missing months</td>
+<td>Forecasts the missing months, or uses the latest complete block of data</td>
 <td>You choose the lags</td>
 <td>Kalman filter fills the gaps</td>
 </tr>
@@ -144,7 +144,7 @@
 <code class="sourceCode R"><span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nc_align.html">nc_align</a></span><span class="op">(</span><span class="va">gdp</span>, payrolls <span class="op">=</span> <span class="va">payrolls</span>, industry <span class="op">=</span> <span class="va">industry</span>, retail <span class="op">=</span> <span class="va">retail</span>,</span>
 <span>                    transform <span class="op">=</span> <span class="st">"log_diff"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ Months of data in the quarter to be nowcast: retail (2 of 3).</span></span>
-<span><span class="co">#&gt; ℹ Every quarter uses the same months, so the interval allows for this.</span></span>
+<span><span class="co">#&gt; ℹ Every quarter is cut at the same point, so the interval allows for this.</span></span>
 <span><span class="fu"><a href="reference/nc_ragged_edge.html">nc_ragged_edge</a></span><span class="op">(</span><span class="va">aligned</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     series first_date  last_date n_obs n_missing</span></span>
 <span><span class="co">#&gt; 1   target 2002-01-01 2025-10-01    96         1</span></span>
@@ -289,7 +289,11 @@
 </h3>
 <ul>
 <li>
-<strong>Revised data.</strong> Unless you supply the figures as they stood at each date, for example from <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a>, a backtest uses revised ones and can look better than real time was.</li>
+<strong>Revised data.</strong> <code><a href="reference/nc_backtest.html">nc_backtest()</a></code> uses one table for every date. With today’s revised figures it can look better than real time was. The working paper below repeats its US example with the figures known on the day before each first GDP release, from <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a>. Outside 2020, guessing the average then did slightly better than the model (0.41 against 0.43).</li>
+<li>
+<strong>Missing months.</strong> Growth needs every month of a quarter and of the one before, so <code>transform</code> gives <code>NA</code> when one is missing, and says so. There is no US consumer price index for October 2025, for example. Fill the month in before you use the series.</li>
+<li>
+<strong>Daily and weekly data</strong> work too. Every quarter is cut at the same day, or after the same number of weeks.</li>
 <li>
 <strong>Intervals</strong> assume errors that are independent and of constant variance. <code><a href="reference/nc_bridge.html">nc_bridge()</a></code> says so when it finds correlation over time.</li>
 <li>

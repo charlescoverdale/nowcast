@@ -44,7 +44,7 @@ Available series
 
 - [`nowcast`](https://charlescoverdale.github.io/nowcast/reference/nowcast-package.md)
   [`nowcast-package`](https://charlescoverdale.github.io/nowcast/reference/nowcast-package.md)
-  : nowcast: Economic Nowcasting with Bridge Equations and Real-Time
+  : nowcast: Nowcasting with Bridge Equations and Pseudo-Real-Time
   Evaluation
 
 ## S3 Methods

@@ -68,7 +68,7 @@ nowcast is compared against the actual value at period <em>i</em>.</p>
 
 
 <dl><dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A formula for the bridge equation (e.g. <code>target ~ ind1 + ind2</code>).</p></dd>
+<dd><p>A formula for the bridge equation, as in <code><a href="nc_bridge.html">nc_bridge()</a></code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -126,14 +126,17 @@ evaluated (default 10).</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>With data from <code><a href="nc_align.html">nc_align()</a></code>, each past quarter is nowcast from the same months
-as the current one, so the errors are those to expect at this point in the
+(or days) as the current one, so the errors are those to expect at this point in the
 quarter. Use the <code>months</code> argument of <code><a href="nc_align.html">nc_align()</a></code> to measure accuracy at
 other points.</p>
 <p>This is a <strong>pseudo-real-time</strong> exercise: it uses final revised data
 throughout, not the data that would have been available at each point
 in time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
 data revisions can be material for some variables, so results may
-overstate true real-time accuracy.</p>
+overstate true real-time accuracy. A real-time evaluation needs a new table
+for each date. This function takes one, so for that call <code><a href="nc_align.html">nc_align()</a></code> and
+<code><a href="nc_bridge.html">nc_bridge()</a></code> once for each date, with the figures published by then
+(<code>paper/real_time.R</code> in the GitHub repository is an example).</p>
 <p>Prediction intervals are computed using the full prediction standard
 error from <code>predict.lm(..., interval = "prediction")</code>, accounting for
 both residual variance and coefficient estimation uncertainty.</p>

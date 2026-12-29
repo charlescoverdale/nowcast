@@ -25,7 +25,8 @@ nc_backtest(
 
 - formula:
 
-  A formula for the bridge equation (e.g. `target ~ ind1 + ind2`).
+  A formula for the bridge equation, as in
+  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md).
 
 - data:
 
@@ -87,9 +88,9 @@ A `nowcast_backtest` object with components:
 
 With data from
 [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md),
-each past quarter is nowcast from the same months as the current one, so
-the errors are those to expect at this point in the quarter. Use the
-`months` argument of
+each past quarter is nowcast from the same months (or days) as the
+current one, so the errors are those to expect at this point in the
+quarter. Use the `months` argument of
 [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
 to measure accuracy at other points.
 
@@ -97,7 +98,13 @@ This is a **pseudo-real-time** exercise: it uses final revised data
 throughout, not the data that would have been available at each point in
 time (vintage data). As noted by Banbura et al. (2013, ECB WP 1564),
 data revisions can be material for some variables, so results may
-overstate true real-time accuracy.
+overstate true real-time accuracy. A real-time evaluation needs a new
+table for each date. This function takes one, so for that call
+[`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
+and
+[`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
+once for each date, with the figures published by then
+(`paper/real_time.R` in the GitHub repository is an example).
 
 Prediction intervals are computed using the full prediction standard
 error from `predict.lm(..., interval = "prediction")`, accounting for

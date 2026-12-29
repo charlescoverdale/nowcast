@@ -65,9 +65,9 @@ containing the quarterly or annual target variable (e.g. GDP growth).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>One or more data frames, each with columns <code>date</code> and <code>value</code>.
-Names are used as column names in the output; if unnamed, generic names
-are assigned.</p></dd>
+<dd><p>One or more data frames, each with columns <code>date</code> and <code>value</code> and
+one row for each date. Names are used as column names in the output; if
+unnamed, generic names are assigned.</p></dd>
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
@@ -80,16 +80,18 @@ indicator, or a named vector such as
 
 <dt id="arg-months">months<a class="anchor" aria-label="anchor" href="#arg-months"></a></dt>
 <dd><p>Optional whole number. Use only the first <code>months</code> months of
-every period, for every indicator. The default sets it for each indicator,
-from the months it has in the first period after the last published
-target.</p></dd>
+every period, for every indicator. The default sets the cut-off for each
+indicator, from the months or days it has in the first period after the last
+published target.</p></dd>
 
 
 <dt id="arg-freq-ratio">freq_ratio<a class="anchor" aria-label="anchor" href="#arg-freq-ratio"></a></dt>
 <dd><p>Integer. The number of high-frequency observations in a
 complete low-frequency period, used to say when a period has gaps. The
 default (<code>NULL</code>) follows the frequency of each indicator: for monthly data,
-3 with a quarterly target and 12 with an annual one.</p></dd>
+3 with a quarterly target and 12 with an annual one. Set it to 2 for a survey
+that runs in two months of each quarter. Daily and weekly data have gaps when
+a month has no value.</p></dd>
 
 
 <dt id="arg-agg-fun">agg_fun<a class="anchor" aria-label="anchor" href="#arg-agg-fun"></a></dt>
@@ -122,7 +124,7 @@ series, from the series as supplied. See <code><a href="nc_ragged_edge.html">nc_
 
 <dt>months_used</dt>
 <dd><p>For each indicator, how many months of each period are
-used.</p></dd>
+used. For daily and weekly data the last of them may be used in part.</p></dd>
 
 
 </dl></div>
@@ -145,11 +147,20 @@ is fitted to what is known when the nowcast is made. Its interval then allows
 for the missing months, and <code><a href="nc_backtest.html">nc_backtest()</a></code> measures the accuracy of a nowcast
 made at that point in the quarter. Each indicator has its own cut-off, and a
 message gives it.</p>
+<p>Daily data are cut at the same day of every quarter, and weekly data after the
+same number of weeks, until no more values are due in the quarter. On 1 March
+that is the first 60 days of each quarter, or 61 in a leap year. If a public
+holiday falls on the last working day, the quarter still counts as unfinished,
+which costs a few days of data. In the first days of a quarter, those that
+began with a weekend or a holiday may have no value yet, and are left out of
+the fit.</p>
 <p>Fitting to complete quarters instead, and feeding in the one month, gives
-intervals that can be too narrow. In simulations with one month of data, 95
-percent intervals made that way held the true value between about 50 and 90
-percent of the time (<code>paper/coverage.R</code> in the GitHub repository). On US GDP
-from 2012 to 2025 the two do about equally well.</p>
+intervals that can be too narrow, the more so the closer the indicator follows
+the target. In simulations with one month of data, 95 percent intervals made
+that way held the true value 50 to 89 percent of the time for an indicator
+that explains 80 percent of the variance of the target, and 90 to 95 percent
+for one that explains 20 percent (<code>paper/coverage.R</code> in the GitHub
+repository). On US GDP from 2012 to 2025 the two ways do about equally well.</p>
 <p>Use <code>months</code> to set the cut-off yourself, for example to see how accuracy
 improves as each month arrives.</p>
     </div>
@@ -164,6 +175,11 @@ in sign when a series falls and recovers within a quarter. So give monthly
 <em>levels</em> and ask for the change with <code>transform</code>. It compares the average for
 the quarter, or for its first months, with the average of the whole quarter
 before.</p>
+<p>If either quarter lacks a month, the change is <code>NA</code> and a message says so: with
+a level that grows, the average of the other months is not the average of the
+quarter. There is no US consumer price index for October 2025, for example, so
+the fourth quarter of 2025 and the first of 2026 have no growth rate until you
+fill in that month.</p>
     </div>
     <div class="section level2">
     <h2 id="other-ways-to-combine-observations">Other ways to combine observations<a class="anchor" aria-label="anchor" href="#other-ways-to-combine-observations"></a></h2>
@@ -197,7 +213,7 @@ the function.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nc_align</span><span class="op">(</span><span class="va">target</span>, sales <span class="op">=</span> <span class="va">sales</span>, transform <span class="op">=</span> <span class="st">"log_diff"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Months of data in the quarter to be nowcast: sales (1 of 3).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Every quarter uses the same months, so the interval allows for this.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Every quarter is cut at the same point, so the interval allows for this.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Aligned Nowcasting Dataset</span> <span style="color: #00BBBB;">──────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Target: <span style="color: #00BB00;">target</span> (quarterly)</span>

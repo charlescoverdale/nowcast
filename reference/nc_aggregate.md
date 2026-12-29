@@ -14,7 +14,8 @@ nc_aggregate(data, to = c("quarterly", "annual"), fun = mean)
 
 - data:
 
-  A data frame with columns `date` (Date) and `value` (numeric).
+  A data frame with columns `date` (Date) and `value` (numeric), and one
+  row for each date.
 
 - to:
 
