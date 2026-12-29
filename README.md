@@ -40,7 +40,7 @@ done in the past.
 |  | **nowcast** | [**bridgr**](https://CRAN.R-project.org/package=bridgr) | [**midasr**](https://CRAN.R-project.org/package=midasr) | [**dfms**](https://CRAN.R-project.org/package=dfms) |
 |----|----|----|----|----|
 | Model | Bridge equation | Bridge and MIDAS-style equations | MIDAS regressions | Dynamic factor models |
-| When the quarter is not over | Uses the same months of every quarter | Forecasts the missing months | You choose the lags | Kalman filter fills the gaps |
+| When the quarter is not over | Uses the same months of every quarter | Forecasts the missing months, or uses the latest complete block of data | You choose the lags | Kalman filter fills the gaps |
 | Backtest in one call | Yes | No | Yes | No |
 | Test of equal accuracy | Yes | No | No | No |
 
@@ -95,7 +95,7 @@ growth does:
 aligned <- nc_align(gdp, payrolls = payrolls, industry = industry, retail = retail,
                     transform = "log_diff")
 #> ℹ Months of data in the quarter to be nowcast: retail (2 of 3).
-#> ℹ Every quarter uses the same months, so the interval allows for this.
+#> ℹ Every quarter is cut at the same point, so the interval allows for this.
 nc_ragged_edge(aligned)
 #>     series first_date  last_date n_obs n_missing
 #> 1   target 2002-01-01 2025-10-01    96         1
@@ -222,9 +222,18 @@ nowcast has `predict()`.
 
 ### Good to know
 
-- **Revised data.** Unless you supply the figures as they stood at each
-  date, for example from [ALFRED](https://alfred.stlouisfed.org/), a
-  backtest uses revised ones and can look better than real time was.
+- **Revised data.** `nc_backtest()` uses one table for every date. With
+  today’s revised figures it can look better than real time was. The
+  working paper below repeats its US example with the figures known on
+  the day before each first GDP release, from
+  [ALFRED](https://alfred.stlouisfed.org/). Outside 2020, guessing the
+  average then did slightly better than the model (0.41 against 0.43).
+- **Missing months.** Growth needs every month of a quarter and of the
+  one before, so `transform` gives `NA` when one is missing, and says
+  so. There is no US consumer price index for October 2025, for example.
+  Fill the month in before you use the series.
+- **Daily and weekly data** work too. Every quarter is cut at the same
+  day, or after the same number of weeks.
 - **Intervals** assume errors that are independent and of constant
   variance. `nc_bridge()` says so when it finds correlation over time.
 - **Nested models.** The Diebold-Mariano test is not meant for a model

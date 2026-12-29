@@ -6,21 +6,55 @@
   in the quarter to be nowcast, and says so. **Results change** whenever that
   quarter is incomplete. The equation used to be fitted to whole quarters and
   then given one or two months, so its interval ignored the missing ones. In
-  simulations with one month of data, 95% intervals held the true value about 50
-  to 90% of the time, and now hold it 94 to 96%. On US GDP from 2012 to 2025 the two
-  do about equally well. The new `months` argument sets the number of months by
-  hand, and `months = 3` fits to whole quarters.
+  simulations with one month of data, 95% intervals held the true value 50 to 89%
+  of the time for an indicator that explains 80% of the variance of the target,
+  and 90 to 95% for one that explains 20%. Now they hold it 95% of the time. On US
+  GDP from 2012 to 2025 the two do about equally well. The new `months` argument
+  sets the number of months by hand, and `months = 3` fits to whole quarters.
+
+* Daily and weekly data are cut at the same day of every quarter, or after the
+  same number of weeks, until the quarter is over. **Results change** for anyone
+  who used the development version of 27 to 29 December 2026 with such data. It
+  took a quarter as complete from the first day of its third month, so the
+  equation was fitted to about 91 days and given 60. In simulations of daily data
+  to the first day of that month, 95% intervals held the true value 74 to 88% of
+  the time, and `nc_backtest()` reported about two-thirds of the true error. Weekly
+  data in the first week of a quarter lost most of the earlier quarters.
 
 * New `transform` argument of `nc_align()`: give monthly levels, and ask for
   `"log_diff"` or `"diff"`. The known months are compared with the average of
-  the whole quarter before.
+  the whole quarter before. If a month is missing from either quarter the result
+  is `NA`, and a message says so. **Results change** for anyone who used the same
+  development version with a gap in the data: it averaged the other months. The
+  growth of US consumer prices in the first quarter of 2026, with data to January,
+  came out as 0.32 per cent instead of about 0.41, since there is no index for
+  October 2025.
 
 * `nc_backtest()` therefore measures the accuracy of a nowcast made at the same
   point in the quarter.
 
+* `nc_bridge()` no longer says that a complete first quarter of daily data has
+  fewer observations than usual because it has 90 days and others have 92.
+
+## Real time
+
+* The title of the package said "Real-Time Evaluation". `nc_backtest()` uses one
+  table of data for every date, so it cannot do that, and the title now says
+  "Pseudo-Real-Time Evaluation". The paper has a real-time comparison for US GDP:
+  scored against the first release, the four-indicator equation does no better
+  outside 2020 than the average growth so far.
+
 ## Bug fixes
 
-These came from an audit of every exported function against independent
+* `nc_align()` and `nc_aggregate()` stop when an indicator has two rows for one
+  date. **Results change**: both rows went into the average, without a message.
+
+* `target ~ .` works in `nc_bridge()` and `nc_backtest()`, for every indicator in
+  the data. It stopped with an error about a missing `data` argument.
+
+* `update()` works on the `lm` model in the result.
+
+The rest came from an audit of every exported function against independent
 calculations. Coefficients, prediction intervals and backtest metrics were
 correct for the rows and terms used; the faults were mostly in which rows and
 terms those were.

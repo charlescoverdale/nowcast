@@ -4,7 +4,7 @@
 \name{nowcast-package}
 \alias{nowcast}
 \alias{nowcast-package}
-\title{nowcast: Economic Nowcasting with Bridge Equations and Real-Time Evaluation}
+\title{nowcast: Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation}
 \description{
 Provides bridge equations with optional autoregressive terms for nowcasting low-frequency macroeconomic variables (e.g. quarterly GDP) from higher-frequency indicators (e.g. monthly retail sales). Handles the ragged edge, where some indicators reach a month further than others, by fitting the equation to the months of each quarter that are known when the nowcast is made. Includes pseudo-real-time evaluation with expanding or rolling windows, and the Diebold-Mariano test for comparing forecast accuracy following Harvey, Leybourne, and Newbold (1997) \doi{10.1016/S0169-2070(96)00719-4}. No API calls; designed to work with data from any source.
 }
