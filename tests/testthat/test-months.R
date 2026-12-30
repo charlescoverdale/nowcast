@@ -392,8 +392,11 @@ test_that("months keeps a quarterly indicator, whichever end of the quarter date
   x <- rnorm(24)
   for (dates in list(starts, ends)) {
     for (m in 1:3) {
-      a <- suppressMessages(nc_align(target, q = data.frame(date = dates, value = x), months = m))
+      q <- data.frame(date = dates, value = x)
+      expect_no_message(a <- nc_align(target, q = q, months = m))
       expect_equal(a$data$q, x)
+      expect_no_message(a <- nc_align(target, q = q, months = m, transform = "diff"))
+      expect_equal(a$data$q, c(NA, diff(x)))
     }
   }
 })

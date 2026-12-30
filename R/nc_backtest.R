@@ -176,7 +176,7 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   if (k == 0) {
     cli_abort(c(
       "No period could be evaluated.",
-      "i" = "Each needs its indicators and lags, and at least {length(all_vars) + 1} complete periods before it."
+      "i" = "Each needs its indicators and lags, and at least {length(all_vars) + 2} complete periods before it."
     ))
   }
   skipped <- n - start - unpublished - k

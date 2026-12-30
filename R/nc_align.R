@@ -244,6 +244,8 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
     covers <- c(quarterly = 3L, `semi-annual` = 6L, annual = 12L)[ind_freqs[i]]
     if (is.na(covers)) covers <- 1L
     covered_by <- function(m) min(months_per_period, covers * ceiling(m / covers))
+    # The first month of its period that a value counts from
+    starts <- month
     # Months of each period that lie wholly inside the cut-off
     whole_months <- months_per_period
     inside <- rep(TRUE, nrow(ind))
@@ -256,7 +258,8 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
       if (anyDuplicated(paste(ind$period, block)[has_value])) {
         inside <- month <= months
       } else {
-        inside <- covers * block + 1L <= months
+        starts <- covers * block + 1L
+        inside <- starts <= months
       }
       months_used[i] <- whole_months <- months
     } else if (length(ahead) > 0) {
@@ -287,7 +290,7 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
     # Periods with fewer months than the cut-off. Counting months and not values
     # works for daily and weekly data too.
     needed <- min(full_period[i], months_per_period)
-    counted <- has_value & inside & month <= whole_months
+    counted <- has_value & inside & starts <= whole_months
     found <- months_with_data(ind$date, ind$period, counted)[format(used$date)]
     expected <- if (by_day) whole_months else needed * months_used[i] / months_per_period
     fewer <- !is.na(used$value) & found < expected

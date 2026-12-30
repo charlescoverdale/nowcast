@@ -40,7 +40,7 @@
   quarter. With `months = 2` it dropped every value of it, without a message.
 
 * `nc_backtest(window = "rolling")` starts once the window is full. **Results
-  change** when `start` is below `window_size`, as it is by default: the first 11
+  change** when `start` is below `window_size`, as it is by default: the first 10
   windows were then expanding ones, and the error mixed the two. The paper's figures
   are not affected.
 
