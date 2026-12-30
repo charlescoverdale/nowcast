@@ -44,7 +44,7 @@ nc_backtest(
 - start:
 
   Integer. Number of rows before the first period that is evaluated
-  (default 10).
+  (default 10). With a rolling window it is at least `window_size`.
 
 - window:
 
@@ -52,7 +52,7 @@ nc_backtest(
 
 - window_size:
 
-  Integer. Number of observations in the rolling window (ignored if
+  Integer. Number of rows in the rolling window (ignored if
   `window = "expanding"`).
 
 - alpha:

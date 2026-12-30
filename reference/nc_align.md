@@ -43,9 +43,10 @@ nc_align(
 - months:
 
   Optional whole number. Use only the first `months` months of every
-  period, for every indicator. The default sets the cut-off for each
-  indicator, from the months or days it has in the first period after
-  the last published target.
+  period, for every indicator. A quarterly value counts whole, whatever
+  month it is dated. The default sets the cut-off for each indicator,
+  from the months or days it has in the first period after the last
+  published target.
 
 - freq_ratio:
 

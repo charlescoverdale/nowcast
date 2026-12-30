@@ -86,7 +86,7 @@ include (default 1). Set to 0 for a static bridge equation.</p></dd>
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
 <dd><p>Integer. Number of rows before the first period that is
-evaluated (default 10).</p></dd>
+evaluated (default 10). With a rolling window it is at least <code>window_size</code>.</p></dd>
 
 
 <dt id="arg-window">window<a class="anchor" aria-label="anchor" href="#arg-window"></a></dt>
@@ -94,8 +94,8 @@ evaluated (default 10).</p></dd>
 
 
 <dt id="arg-window-size">window_size<a class="anchor" aria-label="anchor" href="#arg-window-size"></a></dt>
-<dd><p>Integer. Number of observations in the rolling window
-(ignored if <code>window = "expanding"</code>).</p></dd>
+<dd><p>Integer. Number of rows in the rolling window (ignored if
+<code>window = "expanding"</code>).</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
