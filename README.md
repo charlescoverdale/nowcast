@@ -57,15 +57,16 @@ result.
 ## Installation
 
 ``` r
-install.packages("nowcast")
-
-# Or install the development version from GitHub
+# The version this page describes
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/nowcast")
+
+# The version on CRAN
+install.packages("nowcast")
 ```
 
-This page describes the development version, whose results differ from
-the version on CRAN. The [change
+The examples on this page need the version on GitHub, whose results
+differ from the one on CRAN. The [change
 log](https://charlescoverdale.github.io/nowcast/news/) says how.
 
 ## Examples
