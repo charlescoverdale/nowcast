@@ -72,7 +72,7 @@ nc_align(
 - `target`: A data frame with columns `date` (Date) and `value` (numeric) containing the quarterly or annual target variable (e.g. GDP growth).
 - `...`: One or more data frames, each with columns `date` and `value` and one row for each date. Names are used as column names in the output; if unnamed, generic names are assigned.
 - `transform`: Optional. Turns indicators given as levels into changes on the previous period: `"log_diff"` for growth in per cent (100 times the change in logs) or `"diff"` for a difference. One value for every indicator, or a named vector such as `c(retail = "log_diff", rate = "diff")`. Default: use the values as given.
-- `months`: Optional whole number. Use only the first `months` months of every period, for every indicator. The default sets the cut-off for each indicator, from the months or days it has in the first period after the last published target.
+- `months`: Optional whole number. Use only the first `months` months of every period, for every indicator. A quarterly value counts whole, whatever month it is dated. The default sets the cut-off for each indicator, from the months or days it has in the first period after the last published target.
 - `freq_ratio`: Integer. The number of high-frequency observations in a complete low-frequency period, used to say when a period has gaps. The default (`NULL`) follows the frequency of each indicator: for monthly data, 3 with a quarterly target and 12 with an annual one. Set it to 2 for a survey that runs in two months of each quarter, and set `months` yourself while the quarter is not over: the default cut-off needs a survey for every month. Daily and weekly data have gaps when a month has no value.
 - `agg_fun`: Function that turns the observations of a period into one number (default mean).
 
@@ -164,9 +164,9 @@ nc_backtest(
 - `data`: A data frame (or `nc_dataset`) with a `date` column.
 - `method`: Character. Currently only `"bridge"` is supported.
 - `ar_order`: Integer. Number of autoregressive lags of the target to include (default 1). Set to 0 for a static bridge equation.
-- `start`: Integer. Number of rows before the first period that is evaluated (default 10).
+- `start`: Integer. Number of rows before the first period that is evaluated (default 10). With a rolling window it is at least `window_size`.
 - `window`: Character. `"expanding"` (default) or `"rolling"`.
-- `window_size`: Integer. Number of observations in the rolling window (ignored if `window = "expanding"`).
+- `window_size`: Integer. Number of rows in the rolling window (ignored if `window = "expanding"`).
 - `alpha`: Numeric. Significance level for prediction intervals (default 0.05).
 
 **Returns**

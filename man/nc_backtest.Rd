@@ -26,12 +26,12 @@ nc_backtest(
 include (default 1). Set to 0 for a static bridge equation.}
 
 \item{start}{Integer. Number of rows before the first period that is
-evaluated (default 10).}
+evaluated (default 10). With a rolling window it is at least \code{window_size}.}
 
 \item{window}{Character. \code{"expanding"} (default) or \code{"rolling"}.}
 
-\item{window_size}{Integer. Number of observations in the rolling window
-(ignored if \code{window = "expanding"}).}
+\item{window_size}{Integer. Number of rows in the rolling window (ignored if
+\code{window = "expanding"}).}
 
 \item{alpha}{Numeric. Significance level for prediction intervals
 (default 0.05).}

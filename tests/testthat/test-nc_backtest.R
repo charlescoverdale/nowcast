@@ -163,3 +163,26 @@ test_that("nc_backtest early windows have wider CIs than later windows", {
   late_mean <- mean(widths[ceiling(2 * n_eval / 3):n_eval])
   expect_true(early_mean >= late_mean * 0.9)  # allow small tolerance
 })
+
+test_that("a rolling window has its full length from the first period on", {
+  d <- make_bridge_data(n_quarters = 40, seed = 42)
+  expect_no_message(roll <- nc_backtest(target ~ ind_1, data = d, ar_order = 0, window = "rolling"))
+  # By default 20 rows. Starting after 10 made the first 11 windows expanding ones
+  expect_equal(nrow(roll$results), 20)
+  by_hand <- vapply(21:40, function(i) {
+    unname(predict(lm(target ~ ind_1, d[(i - 20):(i - 1), ]), d[i, ]))
+  }, numeric(1))
+  expect_equal(roll$results$nowcast, by_hand)
+  expect_message(nc_backtest(target ~ ind_1, data = d, start = 5, window = "rolling", window_size = 12),
+                 "needs 12 rows")
+  expect_error(nc_backtest(target ~ ind_1, data = d, window = "rolling", window_size = 40),
+               "window_size")
+})
+
+test_that("no interval rests on a fit without spare data", {
+  d <- make_bridge_data(n_quarters = 30, beta = c(0.8, 0.5), seed = 42)
+  bt <- nc_backtest(target ~ ind_1 * ind_2, data = d, start = 4, ar_order = 0)
+  # Four coefficients, so six rows come first. With four the interval was NaN
+  expect_equal(nrow(bt$results), 24)
+  expect_false(anyNA(bt$results$ci_lower))
+})

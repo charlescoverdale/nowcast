@@ -36,6 +36,17 @@
 * `nc_bridge()` no longer says that a complete first quarter of daily data has
   fewer observations than usual because it has 90 days and others have 92.
 
+* `nc_align(months = )` keeps a quarterly indicator that is dated at the end of the
+  quarter. With `months = 2` it dropped every value of it, without a message.
+
+* `nc_backtest(window = "rolling")` starts once the window is full. **Results
+  change** when `start` is below `window_size`, as it is by default: the first 11
+  windows were then expanding ones, and the error mixed the two. The paper's figures
+  are not affected.
+
+* `nc_backtest()` leaves out periods whose equation has fewer than two spare rows, as
+  `nc_bridge()` does. The first interval could be `NaN`.
+
 ## Real time
 
 * The title of the package said "Real-Time Evaluation". `nc_backtest()` uses one

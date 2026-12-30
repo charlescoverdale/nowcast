@@ -35,10 +35,10 @@
 #' @param ar_order Integer. Number of autoregressive lags of the target to
 #'   include (default 1). Set to 0 for a static bridge equation.
 #' @param start Integer. Number of rows before the first period that is
-#'   evaluated (default 10).
+#'   evaluated (default 10). With a rolling window it is at least `window_size`.
 #' @param window Character. `"expanding"` (default) or `"rolling"`.
-#' @param window_size Integer. Number of observations in the rolling window
-#'   (ignored if `window = "expanding"`).
+#' @param window_size Integer. Number of rows in the rolling window (ignored if
+#'   `window = "expanding"`).
 #' @param alpha Numeric. Significance level for prediction intervals
 #'   (default 0.05).
 #'
@@ -96,8 +96,19 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
   formula <- expand_dot(formula, data, target_name)
   n <- nrow(data)
 
+  # With fewer rows than that before it, a window is not yet a rolling one
+  if (window == "rolling" && start < window_size) {
+    if (!missing(start)) {
+      cli_inform("The rolling window needs {window_size} rows, so {.arg start} is {window_size} and not {start}.")
+    }
+    start <- window_size
+  }
   if (start >= n) {
-    cli_abort("{.arg start} must be less than the number of rows in {.arg data}.")
+    cli_abort(if (window == "rolling" && start == window_size) {
+      "{.arg window_size} must be less than the number of rows in {.arg data}."
+    } else {
+      "{.arg start} must be less than the number of rows in {.arg data}."
+    })
   }
 
   results <- vector("list", n - start)
@@ -133,7 +144,8 @@ nc_backtest <- function(formula, data, method = "bridge", ar_order = 1L,
       stats::lm(work_formula, data = train),
       error = function(e) NULL
     )
-    if (is.null(fit)) next
+    # nc_bridge() asks for as many: with fewer spare rows an interval means nothing
+    if (is.null(fit) || fit$df.residual < 2) next
 
     pred <- tryCatch(
       stats::predict(fit, newdata = newdata_row,

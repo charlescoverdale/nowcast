@@ -384,3 +384,16 @@ test_that("a survey in two months of each quarter works with freq_ratio and mont
   expect_equal(one$data$survey, survey$value[c(TRUE, FALSE)])
   expect_equal(unname(one$data$survey_n_months), rep(1L, 13))
 })
+
+test_that("months keeps a quarterly indicator, whichever end of the quarter dates it", {
+  starts <- seq(as.Date("2010-01-01"), by = "quarter", length.out = 24)
+  ends <- seq(as.Date("2010-04-01"), by = "quarter", length.out = 24) - 1
+  target <- data.frame(date = starts[1:23], value = rnorm(23))
+  x <- rnorm(24)
+  for (dates in list(starts, ends)) {
+    for (m in 1:3) {
+      a <- suppressMessages(nc_align(target, q = data.frame(date = dates, value = x), months = m))
+      expect_equal(a$data$q, x)
+    }
+  }
+})

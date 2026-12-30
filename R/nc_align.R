@@ -72,7 +72,8 @@
 #'   indicator, or a named vector such as
 #'   `c(retail = "log_diff", rate = "diff")`. Default: use the values as given.
 #' @param months Optional whole number. Use only the first `months` months of
-#'   every period, for every indicator. The default sets the cut-off for each
+#'   every period, for every indicator. A quarterly value counts whole, whatever
+#'   month it is dated. The default sets the cut-off for each
 #'   indicator, from the months or days it has in the first period after the last
 #'   published target.
 #' @param freq_ratio Integer. The number of high-frequency observations in a
@@ -248,7 +249,15 @@ nc_align <- function(target, ..., transform = NULL, months = NULL,
     inside <- rep(TRUE, nrow(ind))
     ahead <- ind$period[has_value & ind$period > last]
     if (!is.null(months)) {
-      inside <- month <= months
+      # A quarterly value counts from the first month it covers, even if it is dated
+      # at the end. A survey in two months of each quarter looks quarterly too, but
+      # has two values where a quarterly series has one
+      block <- (month - 1L) %/% covers
+      if (anyDuplicated(paste(ind$period, block)[has_value])) {
+        inside <- month <= months
+      } else {
+        inside <- covers * block + 1L <= months
+      }
       months_used[i] <- whole_months <- months
     } else if (length(ahead) > 0) {
       now <- max(ind$date[has_value & ind$period == min(ahead)])
