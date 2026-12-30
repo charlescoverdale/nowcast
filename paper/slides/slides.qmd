@@ -84,7 +84,7 @@ block at the same point in every quarter. nowcast joins alignment, backtest, and
 ## What nowcast offers
 
 1. **Coverage**: alignment, bridge estimation, backtests, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction
-2. **Interface**: ten exported functions share the `nc_` prefix and take plain data frames
+2. **Interface**: eight exported functions share the `nc_` prefix and take plain data frames
 3. **Few dependencies**: pure R, only `cli` and `rlang` beyond base R, deterministic results, no bundled data
 
 \vspace{0.5em}
@@ -249,7 +249,6 @@ Function families:
 - **Backtesting**: `nc_backtest()`, expanding or rolling window
 - **Evaluation**: `nc_evaluate()`, RMSE, MAE, and bias
 - **Testing**: `nc_dm_test()`, HLN-corrected
-- **Dispatchers**: `nc_compute()`, `nc_available()`
 
 Imports: `cli`, `rlang`, and packages that come with R. R $\geq$ 4.1.0.
 

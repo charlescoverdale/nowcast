@@ -1,5 +1,11 @@
 # nowcast (development version)
 
+## Two functions removed
+
+* `nc_compute()` and `nc_available()`, which called a method by its name. There is one
+  method: use `nc_bridge()`. If you gave `nc_compute()` the formula by position, it
+  ignored `ar_order`, `alpha` and `newdata`.
+
 ## When the quarter is not over
 
 * `nc_align()` measures every quarter over the months that each indicator has
@@ -135,9 +141,6 @@ terms those were.
   whatever the function, and sort by date first. **Results change**: `sum`
   gave 0 for an empty quarter, and end-of-period values depended on row
   order. `nc_aggregate()` now reports partial periods, as `nc_align()` does.
-
-* `nc_compute()` passes all its arguments on when the formula is given by
-  position. It ignored `ar_order`, `alpha` and `newdata`.
 
 * `newdata` without a date is labelled as the period after the last published
   target, which is what its lags already assumed. With a date, it gets the

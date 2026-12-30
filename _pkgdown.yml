@@ -21,7 +21,6 @@ reference:
     desc: "Bridge equations and nowcasts"
     contents:
       - nc_bridge
-      - nc_compute
 
   - title: "Evaluation"
     desc: "Backtest and assess forecast accuracy"
@@ -29,12 +28,6 @@ reference:
       - nc_evaluate
       - nc_backtest
       - nc_dm_test
-
-  - title: "General"
-    desc: "Available series"
-    contents:
-      - nc_available
-
 
   - title: "Package"
     contents:

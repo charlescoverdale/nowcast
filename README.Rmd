@@ -213,7 +213,6 @@ root-mean-squared error is slightly higher than with two.
 | `nc_backtest()` | Accuracy in past quarters, with an expanding or rolling window |
 | `nc_evaluate()` | Root-mean-squared error, mean absolute error and bias |
 | `nc_dm_test()` | Diebold-Mariano test of equal accuracy |
-| `nc_compute()`, `nc_available()` | Call a method by its name |
 
 Results have `print()`, `summary()` and `plot()` methods, and a fitted nowcast has `predict()`.
 

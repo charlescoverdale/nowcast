@@ -295,11 +295,11 @@ test_that("text dates and empty tables stop with a clear message", {
   expect_error(nc_align(quarterly(1:2), x = empty), "no rows")
 })
 
-# --- nc_compute(), newdata and predict() ---------------------------------
+# --- newdata and predict() -----------------------------------------------
 
-test_that("nc_compute() passes every argument on", {
+test_that("ar_order, alpha and newdata are all used", {
   d <- quarterly_data()
-  r <- nc_compute(d, "bridge", y ~ x, ar_order = 0, alpha = 0.2, newdata = data.frame(x = 10))
+  r <- nc_bridge(y ~ x, d, ar_order = 0, alpha = 0.2, newdata = data.frame(x = 10))
   m <- lm(y ~ x, d)
   p <- predict(m, data.frame(x = 10), interval = "prediction", level = 0.8)
   expect_equal(c(r$nowcast, r$ci_lower, r$ci_upper), as.numeric(p))
