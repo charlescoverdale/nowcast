@@ -2,6 +2,14 @@
 
 ## nowcast (development version)
 
+### Two functions removed
+
+- `nc_compute()` and `nc_available()`, which called a method by its
+  name. There is one method: use
+  [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md).
+  If you gave `nc_compute()` the formula by position, it ignored
+  `ar_order`, `alpha` and `newdata`.
+
 ### When the quarter is not over
 
 - [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
@@ -185,10 +193,6 @@ were mostly in which rows and terms those were.
   now reports partial periods, as
   [`nc_align()`](https://charlescoverdale.github.io/nowcast/reference/nc_align.md)
   does.
-
-- [`nc_compute()`](https://charlescoverdale.github.io/nowcast/reference/nc_compute.md)
-  passes all its arguments on when the formula is given by position. It
-  ignored `ar_order`, `alpha` and `newdata`.
 
 - `newdata` without a date is labelled as the period after the last
   published target, which is what its lags already assumed. With a date,

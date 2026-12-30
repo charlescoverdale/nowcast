@@ -19,8 +19,6 @@ Bridge equations and nowcasts
 
 - [`nc_bridge()`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.md)
   : Bridge Equation Nowcast
-- [`nc_compute()`](https://charlescoverdale.github.io/nowcast/reference/nc_compute.md)
-  : Compute a Nowcast by Method Name
 
 ## Evaluation
 
@@ -32,13 +30,6 @@ Backtest and assess forecast accuracy
   : Pseudo-Real-Time Backtesting
 - [`nc_dm_test()`](https://charlescoverdale.github.io/nowcast/reference/nc_dm_test.md)
   : Diebold-Mariano Test for Equal Predictive Accuracy
-
-## General
-
-Available series
-
-- [`nc_available()`](https://charlescoverdale.github.io/nowcast/reference/nc_available.md)
-  : List Available Nowcasting Methods
 
 ## Package
 

@@ -232,7 +232,6 @@ root-mean-squared error is slightly higher than with two.
 | [`nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.md) | Accuracy in past quarters, with an expanding or rolling window |
 | [`nc_evaluate()`](https://charlescoverdale.github.io/nowcast/reference/nc_evaluate.md) | Root-mean-squared error, mean absolute error and bias |
 | [`nc_dm_test()`](https://charlescoverdale.github.io/nowcast/reference/nc_dm_test.md) | Diebold-Mariano test of equal accuracy |
-| [`nc_compute()`](https://charlescoverdale.github.io/nowcast/reference/nc_compute.md), [`nc_available()`](https://charlescoverdale.github.io/nowcast/reference/nc_available.md) | Call a method by its name |
 
 Results have [`print()`](https://rdrr.io/r/base/print.html),
 [`summary()`](https://rdrr.io/r/base/summary.html) and
