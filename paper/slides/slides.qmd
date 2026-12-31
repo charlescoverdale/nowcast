@@ -3,7 +3,7 @@ title: "nowcast"
 subtitle: "Bridge-equation nowcasting and pseudo-real-time evaluation in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-29"
+date: "2026-12-31"
 date-format: "MMMM YYYY"
 format:
   beamer:
@@ -136,7 +136,7 @@ In simulations with one month of data, 95 per cent intervals held the outcome th
 
 ::: notes
 The CRAN release does the first. The ranges cover rates and growing levels, and
-three degrees of persistence. Outside 2020 the US indicators explain about half
+three degrees of persistence, with 20,000 samples of 60 quarters each. Outside 2020 the US indicators explain about half
 of the variance of GDP growth, and there the two do about as well, so this is
 protection, not a gain in accuracy. 60 seconds.
 :::

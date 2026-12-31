@@ -20,6 +20,13 @@ stopifnot(all(round(cv$same) == 95), all(cv$whole < cv$same + 0.3),
           whole(0.8, 1, min) < whole(0.5, 1, min), whole(0.5, 1, min) < whole(0.2, 1, min))
 
 
+## ----outcome------------------------------------------------------------------
+oc <- read.csv("tables/outcome.csv")
+growth <- function(i) formatC(oc$growth[i], format = "f", digits = 2)
+stopifnot(oc$from == c("2026-04-30", "2026-05-28", "2026-06-25", "2026-09-30"),
+          round(0.583 - oc$growth[1], 2) == 0.09, round(oc$growth[4] - 0.583, 2) == 0.03)
+
+
 ## ----coeffs, fig.cap = "Bridge-equation coefficients, fitted to 95 quarters from 2002 to 2025. Points are least-squares estimates and bars are 95 per cent confidence intervals. The first three indicators are growth rates in per cent. Sentiment is the change in index points. Retail sales and sentiment are measured over the first two months of each quarter. The equation also has an intercept and one lag of GDP growth.", fig.alt = "A dot-and-whisker chart of four coefficients. Nonfarm payrolls is the largest at about 0.35, with an interval from 0.22 to 0.48. Industrial production is about 0.18 and retail sales about 0.16, both with intervals above zero. Consumer sentiment is close to zero and its interval includes zero."----
 knitr::include_graphics("figures/fig4_coefficients.pdf")
 

@@ -165,9 +165,12 @@ and 89 per cent of the time. With two months the range is
 explains 50 per cent, one month gives 76 to
 93, and for one that explains 20 per cent,
 90 to 95. With the same months used in
-every quarter the figure is 95 per cent throughout. The simulations have 60
-quarters, an indicator that is either a monthly rate or a growing level, and
-three degrees of persistence, which give the ranges. Outside 2020, the four
+every quarter the figure is 95 per cent throughout. Each figure comes from
+20,000 simulated samples of 60 quarters. The ranges cover an indicator that is a
+monthly rate and one that is a level, which grows in the average month by half a
+standard deviation of its monthly growth. The rate, or the growth of the level,
+has a monthly autocorrelation of 0, 0.5 or 0.9. The code is in \code{paper/coverage.R} in the package's repository.
+Outside 2020, the four
 indicators used below and one lag explain 53 per cent of the variance of US GDP
 growth.
 
@@ -227,6 +230,11 @@ nc_bridge(target ~ retail + indpro + payrolls + sentiment, data = aligned)
 Growth is in per cent on the previous quarter, not annualised. The
 interval is a prediction interval for GDP growth itself, and it assumes
 errors that are independent and of constant variance.
+
+The first release, on 30 April 2026, put growth in that quarter at 0.49
+per cent. Revisions took it to 0.40 in May, 0.52 in June and
+0.62 in September, the latest figure in December 2026. The nowcast is
+0.09 points above the first release and 0.03 below the latest figure.
 
 Figure \ref{fig:coeffs} shows the coefficients of the four indicators.
 Payrolls have the largest, at 0.35: growth in quarterly payrolls that is
@@ -575,7 +583,8 @@ grow. The package itself
 treated a quarter of daily or weekly data as complete from the first day of its
 third month, and gave a wrong growth rate when a month was missing from the
 quarter before. Neither fault affects the results here, which use monthly
-data without gaps.
+data without gaps. The version of 29 December did not say what growth turned out
+to be in the first quarter of 2026, or how the simulations were set up.
 
 \section*{Acknowledgements}\label{acknowledgements}
 \addcontentsline{toc}{section}{Acknowledgements}
