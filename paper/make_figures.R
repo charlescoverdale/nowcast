@@ -162,7 +162,8 @@ p2 <- ggplot(df2, aes(date, value, colour = series, linetype = series)) +
   scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
   scale_y_continuous(labels = percent) +
   labs(x = NULL, y = "Quarterly GDP growth") +
-  theme_wp()
+  theme_wp() +
+  theme(legend.key.width = unit(38, "pt"))  # room for the long dash
 save_fig("fig2_backtest.pdf", p2, 3.2)
 
 # --- Figure 3: expanding and rolling windows --------------------------------
@@ -178,7 +179,8 @@ p3 <- ggplot(df3, aes(date, error, colour = window, linetype = window)) +
   scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
   scale_y_continuous(labels = percent) +
   labs(x = NULL, y = "Nowcast minus realised growth") +
-  theme_wp()
+  theme_wp() +
+  theme(legend.key.width = unit(34, "pt"))  # room for the long dash
 save_fig("fig3_window.pdf", p3, 3.2)
 
 # --- Figure 4: coefficients of the indicators -------------------------------

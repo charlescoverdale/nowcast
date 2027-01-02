@@ -3,7 +3,7 @@ title: "nowcast"
 subtitle: "Bridge-equation nowcasting and pseudo-real-time evaluation in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-31"
+date: "2027-01-02"
 date-format: "MMMM YYYY"
 format:
   beamer:

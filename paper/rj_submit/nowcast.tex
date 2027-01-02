@@ -7,7 +7,7 @@
 \maketitle
 
 \abstract{%
-The nowcast package provides bridge-equation nowcasting in R. It estimates a low-frequency macroeconomic variable (typically quarterly GDP growth) before it is published, from higher-frequency indicators that arrive sooner, such as retail sales, industrial production, payrolls, and consumer sentiment. It aligns series of different frequencies, measures every quarter over the months known for the current one, fits the bridge equation by least squares with optional lags of the target, and returns a nowcast of the first unpublished period with a prediction interval. Backtests over expanding or rolling windows measure out-of-sample accuracy on revised data, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction compares two sets of forecast errors. In an application to US GDP growth from 2012 to 2025 the bridge equation has little advantage over the historical mean in ordinary quarters and a large one in 2020. With the figures known at the time, the small advantage disappears. Averaging the monthly levels before taking growth rates, instead of after, lowers the error from 0.95 to 0.59 percentage points, again because of 2020. The package is pure R, imports only cli and rlang beyond base R, and is available on CRAN. This version of the paper describes development version 0.1.1.9000, which corrects errors in the CRAN release, 0.1.1.
+The nowcast package provides bridge-equation nowcasting in R. It estimates a low-frequency macroeconomic variable (typically quarterly GDP growth) before it is published, from higher-frequency indicators that arrive sooner, such as retail sales, industrial production, payrolls, and consumer sentiment. It aligns series of different frequencies, measures every quarter over the months known for the current one, fits the bridge equation by least squares with optional lags of the target, and returns a nowcast of the first unpublished period with a prediction interval. Backtests over expanding or rolling windows measure out-of-sample accuracy on revised data, and the Diebold-Mariano test with the Harvey-Leybourne-Newbold correction compares two sets of forecast errors. In an application to US GDP growth from 2012 to 2025 the bridge equation has little advantage over the historical mean in ordinary quarters and a large one in 2020. Made from the figures known at the time and scored against the first release of GDP, the nowcasts lose the small advantage. Averaging the monthly levels before taking growth rates, instead of after, lowers the error from 0.95 to 0.59 percentage points, again because of 2020. The package is pure R, imports only cli and rlang beyond base R, and is available on CRAN. This version of the paper describes development version 0.1.1.9000, which corrects errors in the CRAN release, 0.1.1.
 }
 
 \section{Introduction}\label{introduction}
@@ -409,7 +409,10 @@ equation outside 2020, at 0.41 against 0.43. The small advantage in Table
 \code{nc\_dm\_test()} takes two vectors of forecast errors for the same
 periods, \code{e1} and \code{e2}, and returns the test statistic and
 \(p\)-value. The \code{h} argument is the forecast horizon, and the
-\code{loss} argument selects squared or absolute errors.
+\code{loss} argument selects squared or absolute errors. With \code{h} above
+1 and few errors the corrected test still rejects too often. In simulations at
+a horizon of 4 it rejected a true hypothesis 12 per cent of the time with 12
+errors and 8 per cent with 40, where 5 is right.
 
 Figure \ref{fig:dm} applies it to the choice made above, between
 averaging levels and averaging monthly growth rates. The two equations
@@ -506,8 +509,8 @@ series to a nowcast of the first unpublished quarter, a backtest, and a
 test between two specifications. The application to US GDP shows both
 sides of the method. A bridge equation with four indicators followed the
 collapse and rebound of 2020 far better than the historical mean. In
-ordinary quarters it was barely better on revised data, and no better on the
-figures known at the time. It also shows that preparing the
+ordinary quarters it was barely better on revised data. Made from the figures
+known at the time and scored against the first release, it was no better. It also shows that preparing the
 indicators deserves as much care as choosing them.
 
 \section*{Appendix: definitions}\label{appendix-definitions}
@@ -584,7 +587,9 @@ treated a quarter of daily or weekly data as complete from the first day of its
 third month, and gave a wrong growth rate when a month was missing from the
 quarter before. Neither fault affects the results here, which use monthly
 data without gaps. The version of 29 December did not say what growth turned out
-to be in the first quarter of 2026, or how the simulations were set up.
+to be in the first quarter of 2026, or how the simulations were set up. Those of
+29 to 31 December said that the small advantage disappears with the figures
+known at the time, without saying that this holds only against the first release.
 
 \section*{Acknowledgements}\label{acknowledgements}
 \addcontentsline{toc}{section}{Acknowledgements}
