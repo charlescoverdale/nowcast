@@ -10,14 +10,14 @@
 Source:
 [`DESCRIPTION`](https://github.com/charlescoverdale/nowcast/blob/main/DESCRIPTION)
 
-Coverdale C (2026). *nowcast: Nowcasting with Bridge Equations and
+Coverdale C (2027). *nowcast: Nowcasting with Bridge Equations and
 Pseudo-Real-Time Evaluation*. R package version 0.1.1.9000,
 <https://charlescoverdale.github.io/nowcast/>.
 
     @Manual{,
       title = {nowcast: Nowcasting with Bridge Equations and Pseudo-Real-Time Evaluation},
       author = {Charles Coverdale},
-      year = {2026},
+      year = {2027},
       note = {R package version 0.1.1.9000},
       url = {https://charlescoverdale.github.io/nowcast/},
     }
